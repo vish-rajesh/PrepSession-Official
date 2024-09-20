@@ -1,0 +1,515 @@
+* {
+  margin: 0;
+  padding: 0;
+  font-family: "Poppins", sans-serif;
+  box-sizing: border-box;
+}
+
+.background {
+  position: relative;
+  width: 100%;
+  height: 100vh;
+  background-color: #75975b;
+  overflow: hidden;
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+}
+
+.background button {
+  width: 100px;
+  height: 50px;
+  bottom: 20px;
+  left: 20px;
+  z-index: 9999;
+  background-color: #698551;
+  transition: background-color 0.3s, transform 0.3s;
+}
+
+.background button:hover {
+  background-color: #799561;
+  transform: scale(1.1);
+  box-shadow: 0 6px 8px rgba(0, 0, 0, 0.15);
+}
+
+.background button img {
+  width: 50px;
+}
+
+.container {
+  width: 475px;
+  padding: 75px 30px 1px 25px;
+  border: 2px solid rgb(0, 0, 0);
+  border-radius: 25px;
+  z-index: 1;
+  background-color: #627254;
+  box-shadow: 0 0 100px rgba(0, 0, 0, 0.4);
+}
+
+.container h2 {
+  color: #fff;
+  margin-bottom: 20px;
+  font-size: 28px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.container p {
+  color: #fff;
+}
+
+.descriptionContainer {
+  width: 475px;
+  padding: 25px 30px 1px 25px;
+  border: 2px solid rgb(0, 0, 0);
+  border-radius: 25px;
+  z-index: 1;
+  background-color: #627254;
+  box-shadow: 0 0 100px rgba(0, 0, 0, 0.4);
+}
+
+.descriptionContainer h2 {
+  color: #fff;
+  margin-bottom: 15px;
+  margin-top: 35px;
+  font-size: 28px;
+  text-align: center;
+  font-weight: bold;
+}
+
+.descriptionContainer p {
+  color: #dadada;
+  margin-bottom: 10px;
+  margin-top: 30px;
+}
+
+.leftArrowMethods {
+  position: relative;
+  bottom: 230px;
+  left: -180px;
+}
+
+.rightArrowMethods {
+  position: relative;
+  bottom: 280px;
+  right: -500px;
+}
+
+.leftArrowTimes {
+  position: relative;
+  bottom: 110px;
+  left: -180px;
+}
+
+.rightArrowTimes {
+  position: relative;
+  bottom: 160px;
+  right: -500px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 30px 0;
+  font-size: 24px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 15px;
+}
+
+.row p {
+  margin-top: 0;
+}
+
+select {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  margin-left: 10px;
+  margin-right: 10px;
+  background-color: #dddddd;
+  border: 2px solid #647465;
+  border-radius: 15px;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  font-size: 16px;
+  text-align: center;
+  appearance: none;
+  outline: none;
+}
+
+select:hover {
+  background-color: #e8e8e8;
+}
+
+/* Focus effect for select elements */
+select:focus {
+  border-color: #698d4e;
+  box-shadow: 0 0 5px rgba(104, 141, 78, 0.5);
+}
+
+/* Style for the options inside the select */
+option {
+  padding: 8px; 
+  background-color: white;
+  color: #333;
+}
+
+label {
+  position: relative;
+  width: 50px;
+  height: 50px;
+}
+
+input[type="checkbox"] {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  opacity: 0;
+}
+
+label span {
+  display: block;
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  border: 3px solid #fff;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+label span::after {
+  content: "";
+  position: absolute;
+  left: 24px;
+  bottom: 10px;
+  width: 0;
+  height: 40px;
+  border: solid #00ff0a;
+  border-width: 0 6px 6px 0;
+  transform: rotate(45deg);
+  opacity: 0;
+  transition: width 0.5s ease-out, opacity 0.5s;
+}
+
+input:checked ~ span::after {
+  width: 20px;
+  opacity: 1;
+}
+
+.box-area {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.box-area li {
+  position: absolute;
+  display: block;
+  list-style: none;
+  width: 25px;
+  height: 25px;
+  background: rgba(255, 255, 255, 0.2);
+  animation: animate 20s linear infinite;
+  bottom: calc(100vh - 100% - 50px);
+}
+
+.box-area li:nth-child(1) {
+  left: 86%;
+  width: 80px;
+  height: 80px;
+  animation-delay: -4.5s;
+  animation-duration: 8s;
+}
+
+.box-area li:nth-child(2) {
+  left: 12%;
+  width: 30px;
+  height: 30px;
+  animation-delay: -5s;
+  animation-duration: 9.5s;
+}
+
+.box-area li:nth-child(3) {
+  left: 70%;
+  width: 100px;
+  height: 100px;
+  animation-delay: -1.5s;
+  animation-duration: 11.5s;
+}
+
+.box-area li:nth-child(4) {
+  left: 42%;
+  width: 150px;
+  height: 150px;
+  animation-delay: 0s;
+  animation-duration: 15s;
+}
+
+.box-area li:nth-child(5) {
+  left: 65%;
+  width: 40px;
+  height: 40px;
+  animation-delay: -4s;
+  animation-duration: 10s;
+}
+
+.box-area li:nth-child(6) {
+  left: 15%;
+  width: 110px;
+  height: 110px;
+  animation-delay: -3.5s;
+  animation-duration: 13s;
+}
+
+@keyframes animate {
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100vh) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* Style for the study session panel */
+.studyPanel {
+  width: 475px;
+  background-color: #627254;
+  border: 2px solid #000;
+  border-radius: 25px;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+  padding: 20px;
+  text-align: center;
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+/* Flashcard styles */
+.flashcards-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-top: 20px;
+  width: 100%;
+  overflow-x: auto;
+  padding: 20px;
+}
+
+.flashcards-content {
+  display: flex;
+}
+
+.flashcard {
+  border: 1px solid #ccc;
+  padding: 20px;
+  margin: 0 10px;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.6s;
+  transform-style: preserve-3d;
+  position: relative;
+  background-color: #fff;
+  width: 200px;
+  height: 150px;
+  perspective: 1000px;
+  word-break: break-word;
+}
+
+.flashcard.flip {
+  transform: rotateY(180deg);
+}
+
+.flashcard .front,
+.flashcard .back {
+  position: absolute;
+  backface-visibility: hidden;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 10px;
+  box-sizing: border-box;
+}
+
+.flashcard .back {
+  transform: rotateY(180deg);
+}
+
+#flashcardSection {
+  display: none;
+}
+
+#question,
+#answer {
+  width: 100%;
+  padding: 10px;
+  margin-top: 10px;
+  border: 2px solid #647465;
+  border-radius: 5px;
+  background-color: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  word-break: break-word;
+}
+
+#save_card,
+#close_card_box {
+  background-color: #698551;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  padding: 10px 20px;
+  cursor: pointer;
+  margin-top: 10px;
+}
+
+#save_card:hover,
+#close_card_box:hover {
+  background-color: #698d4e;
+}
+
+.task p {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.task-timer {
+  font-size: 30px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+.task button {
+  margin: 10px;
+  padding: 10px 20px;
+  background-color: #698551;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+.task button:hover {
+  background-color: #799561;
+}
+
+#js_timer .start,
+#js_timer .pause,
+#js_timer .back,
+#js_timer .resume {
+  margin: 10px;
+  padding: 10px 20px;
+  background-color: #698551;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+}
+
+#js_timer .start:hover,
+#js_timer .pause:hover,
+#js_timer .back:hover,
+#js_timer .resume:hover {
+  background-color: #799561;
+}
+
+#selectedMethodsPanel {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 20px;
+  border: 1px solid #ccc;
+  background-color: white;
+  width: 300px;
+  text-align: center;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
+}
+
+#selectedMethodsPanel h2 {
+  font-size: 24px;
+  font-weight: bold;
+  margin-bottom: 20px;
+}
+
+#prepSessionText {
+  text-align: center;
+  font-size: 28px;
+  font-weight: bold;
+  color: #fff;
+  margin-bottom: 20px;
+}
+
+.buttonContainer {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+}
+
+.popup {
+  display: none;
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  padding: 20px;
+  background-color: white;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.3);
+  z-index: 1000;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.popup button {
+  margin-top: 10px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 16px;
+  background-color: #698551;
+  color: white;
+  transition: transform 0.2s;
+}
+
+.popup button:hover {
+  transform: scale(1.1);
+  background-color: #6d8865;
+}
+
+.overlay {
+  display: none;
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background-color: rgba(0, 0, 0, 0.5);
+  z-index: 999;
+}
+
+.timer-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 20px 0;
+}
+
+.timer-container img {
+  width: 50px;
+  height: 50px;
+  margin-bottom: 25px;
+}

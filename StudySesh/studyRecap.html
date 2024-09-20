@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrepSession</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        height: 100vh;
+        margin: 0;
+        background-color: #f0f0f0;
+      }
+
+      .recapContainer {
+        width: 35%;
+        padding: 40px;
+        background-color: white;
+        box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+        border-radius: 10px;
+        text-align: center;
+      }
+
+      .recapContainer h1 {
+        margin-bottom: 20px;
+        font-size: 24px;
+        color: #333;
+      }
+
+      .recapContainer p {
+        margin-bottom: 20px;
+        font-size: 16px;
+        color: #666;
+      }
+
+      .recapContainer input[type="text"] {
+        width: calc(100% - 20px);
+        padding: 10px;
+        margin-bottom: 20px;
+        border: 1px solid #ccc;
+        border-radius: 5px;
+      }
+
+      .recapContainer .buttons {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        margin-bottom: 20px;
+      }
+
+      .recapContainer button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 16px;
+        transition: transform 0.2s;
+        background-color: #698551;
+        color: white;
+        z-index: 100;
+      }
+
+      .recapContainer button:hover {
+        transform: scale(1.1);
+        background-color: #799561;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="recapContainer">
+      <h1>Session Complete</h1>
+      <p>I hope you enjoyed learning and feel more confident about what you are studying.</p>
+      <p id="methodsUsed">Methods used: </p>
+      <p id="timeSpent">Time spent: </p>
+      <div class="buttons">
+        <input style="z-index: 100;" type="text" placeholder="Name of the session (Not Necessary)" oninput="toggleSaveButton()" />
+        <button class="menuButton saveButton" onclick="showPopup()" style="display: none;">Save Session</button>
+      </div>
+      <div class="buttons">
+        <button class="menuButton" onclick="window.location.href='study.html'">Back to Menu</button>
+      </div>
+    </div>
+    <div class="animation-area">
+        <ul class="box-area"> 
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+        </ul>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="hidePopup()"></div>
+    <div class="popup" id="popup">
+      <p>Feature coming soon!</p>
+      <button onclick="hidePopup()">Close</button>
+    </div>
+    <script src="scriptRecap.js"></script>
+  </body>
+</html>

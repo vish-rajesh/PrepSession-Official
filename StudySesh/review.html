@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Leave a Review</title>
+    <link rel="stylesheet" href="style.css" />
+    <style>
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .inputContainer {
+            width: 35%;
+            padding: 40px;
+            background: linear-gradient(to right, #c0cbb1, #8ea877);
+            box-shadow: 0 0 10px rgba(0, 0, 0, 0.1);
+            border-radius: 10px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            z-index: 100;
+        }
+        textarea {
+            width: calc(100% - 20px);
+            height: 160px;
+            border: 2px solid #ccc;
+            border-radius: 5px;
+            font-size: 16px;
+            resize: none;
+            padding: 10px;
+        }
+        .wordCount {
+            margin-top: 10px;
+            font-size: 14px;
+            color: #ffffff;
+            margin-bottom: 20px;
+        }
+        .starRating {
+            margin-bottom: 20px;
+        }
+        .submitButton {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: transform 0.2s;
+            background-color: #698551;
+            color: white;
+            z-index: 100;
+        }
+        .submitButton:hover {
+            transform: scale(1.1);
+            background-color: #799561;
+        }
+    </style>
+</head>
+<body>
+    <div class="inputContainer">
+        <textarea id="textInput" placeholder="Leave Review Here..." oninput="checkWordCount()"></textarea>
+        <div class="wordCount" id="wordCount">0 / 100 words</div>
+        <select id="starRating" class="starRating" onchange="toggleSubmitButton()">
+            <option value="">Select stars</option>
+            <option value="1">1 Star</option>
+            <option value="2">2 Stars</option>
+            <option value="3">3 Stars</option>
+            <option value="4">4 Stars</option>
+            <option value="5">5 Stars</option>
+        </select>
+        <button id="submitButton" class="submitButton" onclick="submitReview()" style="display: none;">Submit Review</button>
+    </div>
+    <div class="animation-area">
+        <ul class="box-area"> 
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+        </ul>
+    </div>
+
+    <div class="overlay" id="overlay" onclick="hidePopup()"></div>
+    <div class="popup" id="popup">
+        <p>Review noted</p>
+        <button onclick="redirectHome()">Close</button>
+    </div>
+
+    <script>
+        function checkWordCount() {
+            const textarea = document.getElementById('textInput');
+            const wordCountDiv = document.getElementById('wordCount');
+            const words = textarea.value.trim().split(/\s+/).filter(word => word.length > 0);
+            const wordCount = words.length;
+
+            if (wordCount > 100) {
+                textarea.value = words.slice(0, 100).join(' ');
+            }
+
+            wordCountDiv.textContent = `${wordCount} / 100 words`;
+            toggleSubmitButton();
+        }
+
+        function toggleSubmitButton() {
+            const submitButton = document.getElementById('submitButton');
+            const textarea = document.getElementById('textInput');
+            const select = document.getElementById('starRating');
+
+            submitButton.style.display = (textarea.value.trim().length > 0 && select.value !== "") ? "block" : "none";
+        }
+
+        function submitReview() {
+            document.getElementById('textInput').value = '';
+            document.getElementById('starRating').value = '';
+            document.getElementById('wordCount').textContent = '0 / 100 words';
+            document.getElementById('submitButton').style.display = 'none';
+            showPopup();
+        }
+
+        function showPopup() {
+            document.getElementById("popup").style.display = "block";
+            document.getElementById("overlay").style.display = "block";
+        }
+
+        function hidePopup() {
+            document.getElementById("popup").style.display = "none";
+            document.getElementById("overlay").style.display = "none";
+        }
+
+        function redirectHome() {
+            hidePopup();
+            window.location.href = 'home.html';
+        }
+    </script>
+</body>
+</html>

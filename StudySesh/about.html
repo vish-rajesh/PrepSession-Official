@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PrepSession</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header>
+      <div class="left-nav">
+        <a href="home.html" >
+          <img
+            class="logo"
+            src="images/logo.png"
+            alt="Logo"
+          />
+        </a>
+      </div>
+      <nav class="navigation">
+        <a href="about.html" class="logo-container active" class="nav-link">About</a>
+        <a href="study.html" class="nav-study">STUDY</a>
+        <div class="right-nav">
+          <button class="btnLogin-popup">Log in</button>
+          <button class="btnSignup-popup">Sign up</button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="wrapper hidden">
+      <span class="icon-close"><ion-icon name="close-outline"></ion-icon></span>
+      <div class="form-box login">
+        <h2>Login</h2>
+        <form action="#">
+          <div class="input-box">
+            <span class="icon"><ion-icon name="mail-outline"></ion-icon></span>
+            <input type="email" placeholder="Email" required />
+          </div>
+          <div class="input-box">
+            <span class="icon"
+              ><ion-icon name="lock-closed-outline"></ion-icon
+            ></span>
+            <input type="password" placeholder="Password" required />
+          </div>
+          <div class="remember-forgot">
+            <label><input type="checkbox" />Remember me</label>
+            <a href="#">Forgot Password?</a>
+          </div>
+          <button type="submit" class="btn">Login</button>
+          <div class="login-register">
+            <p>
+              Don't have an account?
+              <a href="#" class="register-link">Register</a>
+            </p>
+          </div>
+        </form>
+      </div>
+
+      <div class="form-box register">
+        <h2>Registration</h2>
+        <form action="#">
+          <div class="input-box">
+            <span class="icon"
+              ><ion-icon name="person-outline"></ion-icon
+            ></span>
+            <input type="text" placeholder="Username" required />
+          </div>
+          <div class="input-box">
+            <span class="icon"><ion-icon name="mail-outline"></ion-icon></span>
+            <input type="email" placeholder="Email" required />
+          </div>
+          <div class="input-box">
+            <span class="icon"
+              ><ion-icon name="lock-closed-outline"></ion-icon
+            ></span>
+            <input type="password" placeholder="Password" required />
+          </div>
+          <div class="remember-forgot">
+            <label
+              ><input type="checkbox" /> I agree to the terms &
+              conditions</label
+            >
+          </div>
+          <button type="submit" class="btn">Register</button>
+          <div class="login-register">
+            <p>
+              Already have an account?
+              <a href="#" class="login-link">Login</a>
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
+
+   
+
+    <div class="homeEven">
+      <h2 class="homeOdd">About Us</h2>
+      <div class="aboutMeContainer">
+        <img class="picture" src="images/sean.PNG" alt="sean">
+        <p>My name is Sean, and I'm a sixteen-year-old student at Earl of March Secondary School. I have a keen interest in coding, which I've been cultivating through various projects and coursework. Whether it's developing new applications, tackling challenging programming problems, or collaborating with classmates on tech-related activities, coding is something that genuinely excites me.</p>
+      </div>
+      <div class="aboutMeContainer">
+        <img class="picture" src="images/vish.JPG" alt="vish">
+        <p>My name is Vish, and I'm a sixteen-year-old student at Earl of March Secondary School. I have a keen interest in coding, which I've been cultivating through various projects and coursework. Whether it's developing new applications, tackling challenging programming problems, or collaborating with classmates on tech-related activities, coding is something that genuinely excites me.</p>
+      </div>
+    </div>
+
+    <div class="homeOdd">
+      <h2 class="homeEven">About our App</h2>
+      <div class="imageRight">
+        <p>This app will help guide your studying because we know many people, including ourselves, struggle to find the motivation to study. The goal of our app is to provide you with the extra support needed to give you that drive to study. We offer various methods of learning to choose from, allowing you to customize your study experience. You can select the duration of your study sessions and decide how many breaks you need to stay focused.</p>
+        <img src="images/square.png" alt="Description Image">
+      </div>
+      <br>
+      <div class="imageLeft">
+        
+        <p>During the session, you will be prompted to complete specific tasks based on your selections, making your study time productive and personalized. If a task doesn't suit you, you can skip it and move on to the next one. After finishing your session, you can save it for later review and share it with your friends.</p>
+        <img src="images/square.png" alt="Description Image">
+      </div>
+      <br>
+      <div class="imageRight">
+        <p>Our aim is to make a positive impact on your study habits and to influence students worldwide. By offering a structured yet flexible approach to studying, we hope to make a significant difference in how students approach their academic challenges.</p>
+        <img src="images/square.png" alt="Description Image">
+      </div>
+    </div>
+    
+
+    <div class="homeEven">
+      <h2 class="homeOdd">Contact Information</h2>
+      <div class="contactItem">
+        <h3>Email</h3>
+        <p>PrepSesh@gmail.com</p>
+        <img src="images/mail.png" alt="Email Icon">
+      </div>
+      <br>
+      <div class="contactItem">
+        <h3>Phone</h3>
+        <p>1-800-640-2635</p>
+        <img src="images/phone.png" alt="Phone Icon">
+      </div>
+    </div>
+
+    <footer class="footer">
+      <ul class="footer-nav">
+        <li>
+          <a href="https://www.instagram.com" target="_blank"><img src="images/Insta.png" alt="Instagram"></a>
+        </li>
+        <li>
+          <a href="https://www.facebook.com" target="_blank"><img src="images/face.png" alt="Facebook"></a>
+        </li>
+        <li>
+          <a href="https://twitter.com" target="_blank"><img src="images/x.png" alt="Twitter"></a>
+        </li>
+      </ul>
+    </footer>
+    <script
+    type="module"
+    src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"
+  ></script>
+  <script
+    nomodule
+    src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"
+  ></script>
+    <script src="scriptSignLogin.js"></script>
+    <script src="script.js"></script>
+
+  </body>
+</html>

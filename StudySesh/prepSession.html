@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <link rel="stylesheet" href="style1.css" />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@400&display=swap"
+      rel="stylesheet"
+    />
+    <title>Select Methods and Times</title>
+</head>
+<body>
+    <div class="background">
+        <ul class="box-area">
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+            <li></li>
+        </ul>
+        <div class="container">
+            <form id="methodsForm">
+                <!-- Select Methods Section -->
+                <div id="selectMethods" class="selectBox">
+                    <h2>Select Methods</h2>
+                    <div class="row">
+                        <p>Flash Cards</p>
+                        <label>
+                            <input type="checkbox" value="Flash Cards" />
+                            <span></span>
+                        </label>
+                    </div>
+                    <div class="row">
+                        <p>Self-Quizzing</p>
+                        <label>
+                            <input type="checkbox" value="Self-Quizzing" />
+                            <span></span>
+                        </label>
+                    </div>
+                    <div class="row">
+                        <p>Rewrite key notes</p>
+                        <label>
+                            <input type="checkbox" value="Rewrite key notes" />
+                            <span></span>
+                        </label>
+                    </div>
+                    <div class="row">
+                        <p>Feynman Technique</p>
+                        <label>
+                            <input type="checkbox" value="Feynman Technique" />
+                            <span></span>
+                        </label>
+                    </div>
+                    <div class="row">
+                        <p>Blurting Method</p>
+                        <label>
+                            <input type="checkbox" value="Blurting Method" />
+                            <span></span>
+                        </label>
+                    </div>
+                    <div class="leftArrowMethods">
+                        <button type="button" onclick="window.history.back()">
+                            <img src="images/backArrow.png" />
+                        </button>
+                    </div>
+                    <div class="rightArrowMethods">
+                        <button type="button" onclick="validateMethodsSelection()">
+                            <img src="images/nextArrow.png" />
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Select Times Section -->
+                <div id="selectTimes" class="selectBox" style="display: none">
+                    <h2>Select Times</h2>
+                    <div class="row">
+                        <p>Duration</p>
+                        <select id="studyHours">
+                            <option value="Hours" selected hidden>Hours</option>
+                            <option value="00">0 Hours</option>
+                            <option value="01">1 Hour</option>
+                            <option value="02">2 Hours</option>
+                            <option value="03">3 Hours</option>
+                            <option value="04">4 Hours</option>
+                        </select>
+                        <select id="studyMinutes">
+                            <option value="Minutes" selected hidden>Minutes</option>
+                            <option value="00">0 Minutes</option>
+                            <option value="15">15 Minutes</option>
+                            <option value="30">30 Minutes</option>
+                            <option value="45">45 Minutes</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <p>Breaks</p>
+                        <select id="breakMinutes">
+                            <option value="Minutes" selected hidden>Minutes</option>
+                            <option value="00">0 Minutes</option>
+                            <option value="01">1 Minute</option>
+                            <option value="02">2 Minutes</option>
+                            <option value="03">3 Minutes</option>
+                            <option value="04">4 Minutes</option>
+                            <option value="05">5 Minutes</option>
+                            <option value="10">10 Minutes</option>
+                        </select>
+                        <select id="breakSeconds">
+                            <option value="Seconds" selected hidden>Seconds</option>
+                            <option value="00">0 Seconds</option>
+                        </select>
+                    </div>
+                    <div class="leftArrowTimes">
+                        <button type="button" onclick="showSelectMethods()">
+                            <img src="images/backArrow.png" />
+                        </button>
+                    </div>
+                    <div class="rightArrowTimes">
+                        <button type="button" onclick="validateTimesSelection()">
+                            <img src="images/nextArrow.png" />
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Study Session Section -->
+                <div id="sessionDetails" class="selectBox" style="display: none">
+                    <div id="js_timer">
+                        <div class="timer-container">
+                            <img src="images/clock.png" alt="Clock" />
+                            <div id="prepSessionText">PrepSession</div>
+                            <img src="images/clock.png" alt="Clock" />
+
+                        </div>
+                        <input type="hidden" id="timeInput" />
+                        <div class="buttonContainer">
+                            <button class="start" onclick="startTimer()">Start</button>
+                            <button class="back" onclick="window.location.href='study.html'">Back</button>
+                        </div>
+                        <div id="selectedMethodsPanel">
+                            <h2>Selected Study Methods</h2>
+                            <ul id="methodList"></ul>
+                        </div>
+                    </div>
+                </div>
+            </form>
+        </div>
+        <section id="flashcardSection" style="display: none">
+            <div class="container">
+                <div id="create_card" style="z-index: 1000; position: relative">
+                    <h2>Create Flashcard</h2>
+                    <label for="question">Question</label>
+                    <textarea id="question" maxlength="50"></textarea>
+                    <label for="answer" maxlength="100">Answer</label>
+                    <br />
+                    <textarea id="answer"></textarea>
+                    <div>
+                        <button id="save_card">Save</button>
+                        <button id="close_card_box">Close</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="flashcards" class="flashcards-container" style="display: none">
+            <div class="flashcards-wrapper">
+                <div class="flashcards-content"></div>
+            </div>
+        </section>
+
+        <!-- Popups -->
+        <div id="methodsPopup" class="popup">
+            <p>Select Minimum One Field</p>
+            <button onclick="closePopup('methodsPopup')">Close</button>
+        </div>
+
+        <div id="timesPopup" class="popup">
+            <p>Select times for all four time slots</p>
+            <button onclick="closePopup('timesPopup')">Close</button>
+        </div>
+
+        <div id="overlay" class="overlay"></div>
+    </div>
+
+    <script>
+      const form = document.getElementById("methodsForm");
+      let skills = [];
+      let schedule = [];
+      let currentTaskIndex = 0;
+      let taskTimer;
+      let remainingSeconds = 0;
+      let paused = false;
+
+      function validateMethodsSelection() {
+        const checkboxes = document.querySelectorAll('#selectMethods input[type="checkbox"]');
+        const checked = Array.from(checkboxes).some(checkbox => checkbox.checked);
+        if (!checked) {
+          showPopup('methodsPopup');
+        } else {
+          showSelectTimes();
+        }
+      }
+
+      function validateTimesSelection() {
+        const studyHours = document.getElementById("studyHours").value;
+        const studyMinutes = document.getElementById("studyMinutes").value;
+        const breakMinutes = document.getElementById("breakMinutes").value;
+        const breakSeconds = document.getElementById("breakSeconds").value;
+
+        if (
+          studyHours === "Hours" ||
+          studyMinutes === "Minutes" ||
+          breakMinutes === "Minutes" ||
+          breakSeconds === "Seconds"
+        ) {
+          showPopup('timesPopup');
+        } else {
+          showSessionDetails();
+        }
+      }
+
+      function showPopup(popupId) {
+        document.getElementById(popupId).style.display = 'block';
+        document.getElementById('overlay').style.display = 'block';
+      }
+
+      function closePopup(popupId) {
+        document.getElementById(popupId).style.display = 'none';
+        document.getElementById('overlay').style.display = 'none';
+      }
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+
+        // Get selected methods
+        skills = [];
+        document.querySelectorAll('[type="checkbox"]').forEach((item) => {
+          if (item.checked === true) {
+            skills.push(item.value);
+          }
+        });
+
+        // Get selected study time
+        const studyHours = document.getElementById("studyHours").value;
+        const studyMinutes = document.getElementById("studyMinutes").value;
+        const totalStudyTime =
+          parseInt(studyHours) * 60 + parseInt(studyMinutes);
+
+        // Get selected break time
+        const breakMinutes = document.getElementById("breakMinutes").value;
+        const breakSeconds = document.getElementById("breakSeconds").value;
+        const totalBreakTime = parseInt(breakMinutes);
+
+        // Populate hidden input for timer
+        document.getElementById("timeInput").value = totalStudyTime;
+
+        // Store the selected methods and time in local storage
+        localStorage.setItem("selectedMethods", JSON.stringify(skills));
+        localStorage.setItem("totalStudyTime", totalStudyTime);
+
+        // Populate selected methods panel
+        const methodList = document.getElementById("methodList");
+        methodList.innerHTML = "";
+        skills.forEach((skill) => {
+          const li = document.createElement("li");
+          li.textContent = skill;
+          methodList.appendChild(li);
+        });
+
+        // Show session details
+        showSessionDetails();
+        createSchedule(totalStudyTime, totalBreakTime);
+      });
+
+      function showSelectTimes() {
+        document.getElementById("selectMethods").style.display = "none";
+        document.getElementById("selectTimes").style.display = "block";
+      }
+
+      function showSelectMethods() {
+        document.getElementById("selectTimes").style.display = "none";
+        document.getElementById("selectMethods").style.display = "block";
+      }
+
+      function showSessionDetails() {
+        document.getElementById("selectTimes").style.display = "none";
+        document.getElementById("sessionDetails").style.display = "block";
+      }
+
+      function exitSession() {
+        alert("Exiting session");
+        // Add functionality to exit the session
+      }
+
+      function pauseTask() {
+        clearInterval(taskTimer);
+        paused = true;
+      }
+
+      function resumeTask() {
+        if (paused) {
+          paused = false;
+          startTaskTimer(currentTaskIndex, remainingSeconds / 60, schedule);
+        }
+      }
+
+      function skipTask(index, schedule) {
+        clearInterval(taskTimer);
+        runTask(index + 1, schedule);
+      }
+
+      function studyMethod(tT, txt) {
+        this.totalTime = tT;
+        this.txt = txt;
+      }
+
+      function checkSelections(method) {
+        switch (method) {
+          case "Flash Cards":
+            return new studyMethod(30, [
+              "Create flash cards for subtopics under 'Weak'",
+              "Create flash cards for subtopics under 'Moderate'",
+              "Create flash cards for subtopics under 'Strong'",
+              "Review flash cards under 'Weak'",
+              "Review flash cards under 'Moderate'",
+              "Review flash cards under 'Strong'",
+            ]);
+          case "Self-Quizzing":
+            return new studyMethod(20, [
+              "Attempt to verbally or mentally say everything you remember about the study material.",
+              "Attempt to verbally or mentally say everything you remember about the study material.",
+            ]);
+          case "Rewrite key notes":
+            return new studyMethod(25, [
+              "Rewrite key notes from memory.",
+              "Rewrite key notes with additional details.",
+              "Rewrite key notes and highlight important points.",
+            ]);
+          case "Feynman Technique":
+            return new studyMethod(40, [
+              "Explain the topic in simple terms.",
+              "Review what you didn't understand and learn it.",
+              "Simplify and explain again.",
+            ]);
+          case "Blurting Method":
+            return new studyMethod(25, [
+              "Write down everything you can recall under each topic in 'weakness' (using simple terms).",
+              "Write down everything you can recall under each topic in 'moderate' (using simple terms).",
+              "Write down everything you can recall under each topic in 'strong' (using simple terms).",
+            ]);
+          default:
+            return new studyMethod(0, ["No method selected"]);
+        }
+      }
+
+      function createSchedule(totalStudyTime, totalBreakTime) {
+        let skillsObjects = skills.map(checkSelections);
+        let totalMethodTime = skillsObjects.reduce(
+          (acc, method) => acc + method.totalTime,
+          0
+        );
+        let schedule = [];
+
+        skillsObjects.forEach((method) => {
+          let methodTime = Math.floor(
+            (method.totalTime / totalMethodTime) * totalStudyTime
+          );
+          let timePerTask = Math.floor(methodTime / method.txt.length);
+
+          method.txt.forEach((task) => {
+            schedule.push({ task, time: timePerTask, method: method.txt });
+          });
+        });
+
+        if (totalBreakTime > 0) {
+          let breakInterval = Math.floor(schedule.length / 2);
+          for (let i = breakInterval; i < schedule.length; i += breakInterval) {
+            schedule.splice(i, 0, { task: "Break", time: totalBreakTime });
+          }
+        }
+
+        // Display the schedule
+        displaySchedule(schedule);
+      }
+
+      function displaySchedule(schedule) {
+        const sessionContainer = document.getElementById("sessionDetails");
+        sessionContainer.innerHTML = "";
+
+        // Start the first task
+        runTask(0, schedule);
+      }
+
+      function runTask(index, schedule) {
+        if (index >= schedule.length) {
+          window.location.href = 'studyRecap.html';
+          return;
+        }
+
+        currentTaskIndex = index;
+        const task = schedule[index];
+        const sessionContainer = document.getElementById("sessionDetails");
+        sessionContainer.innerHTML = ""; // Clear previous task
+
+        const taskDiv = document.createElement("div");
+        taskDiv.className = "task";
+        taskDiv.id = `task-${index}`;
+
+        const taskText = document.createElement("p");
+        taskText.textContent = task.task;
+
+        const taskTimer = document.createElement("div");
+        taskTimer.className = "task-timer";
+        taskTimer.id = `task-timer-${index}`;
+        taskTimer.textContent = formatTime(task.time * 60);
+
+        const skipButton = document.createElement("button");
+        skipButton.textContent = "Skip Task";
+        skipButton.onclick = () => skipTask(index, schedule);
+
+        const pauseButton = document.createElement("button");
+        pauseButton.textContent = "Pause";
+        pauseButton.onclick = () => pauseTask();
+
+        const resumeButton = document.createElement("button");
+        resumeButton.textContent = "Resume";
+        resumeButton.onclick = () => resumeTask();
+
+        taskDiv.appendChild(taskText);
+        taskDiv.appendChild(taskTimer);
+        taskDiv.appendChild(skipButton);
+        taskDiv.appendChild(pauseButton);
+        taskDiv.appendChild(resumeButton);
+
+        sessionContainer.appendChild(taskDiv);
+
+        // Check if Flash Cards is the current method
+        if (task.task.includes("flash cards")) {
+          document.getElementById("flashcardSection").style.display = "block";
+          document.getElementById("flashcards").style.display = "block";
+        } else {
+          document.getElementById("flashcardSection").style.display = "none";
+          document.getElementById("flashcards").style.display = "none";
+        }
+
+        // Start task timer
+        startTaskTimer(index, task.time, schedule);
+      }
+
+      function startTaskTimer(index, time, schedule) {
+        if (!paused) {
+          remainingSeconds = time * 60;
+        }
+
+        const taskTimerElement = document.getElementById(`task-timer-${index}`);
+        taskTimerElement.textContent = formatTime(remainingSeconds);
+
+        taskTimer = setInterval(() => {
+          if (remainingSeconds <= 0) {
+            clearInterval(taskTimer);
+            paused = false; // Reset pause state for next task
+            runTask(index + 1, schedule);
+          } else {
+            remainingSeconds--;
+            taskTimerElement.textContent = formatTime(remainingSeconds);
+          }
+        }, 1000);
+
+        const skipButton = document.querySelector(`#task-${index} button.skip`);
+        skipButton.onclick = () => {
+          clearInterval(taskTimer);
+          paused = false; // Reset pause state for next task
+          runTask(index + 1, schedule);
+        };
+      }
+
+      function formatTime(seconds) {
+        const minutes = Math.floor(seconds / 60);
+        const remainingSeconds = seconds % 60;
+        return `${minutes < 10 ? "0" : ""}${minutes}:${
+          remainingSeconds < 10 ? "0" : ""
+        }${remainingSeconds}`;
+      }
+
+      // Pause and Resume Button Functions
+      function pauseTimer() {
+        if (taskTimer) {
+          clearInterval(taskTimer);
+          paused = true;
+        }
+      }
+
+      function resumeTimer() {
+        if (paused) {
+          paused = false;
+          startTaskTimer(currentTaskIndex, remainingSeconds / 60, schedule);
+        }
+      }
+
+      // Logic for flashcards
+      var contentArray = localStorage.getItem("items")
+        ? JSON.parse(localStorage.getItem("items"))
+        : [];
+
+      document.getElementById("save_card").addEventListener("click", () => {
+        addFlashcard();
+      });
+
+      document.getElementById("delete_cards").addEventListener("click", () => {
+        localStorage.clear();
+        document.querySelector(".flashcards-content").innerHTML = "";
+        contentArray = [];
+      });
+
+      document.getElementById("show_card_box").addEventListener("click", () => {
+        document.getElementById("create_card").style.display = "block";
+      });
+
+      document
+        .getElementById("close_card_box")
+        .addEventListener("click", () => {
+          document.getElementById("create_card").style.display = "none";
+        });
+
+      function flashcardMaker(text, delThisIndex) {
+        const flashcard = document.createElement("div");
+        flashcard.className = "flashcard";
+
+        const front = document.createElement("div");
+        front.className = "front";
+        front.textContent = text.my_question;
+
+        const back = document.createElement("div");
+        back.className = "back";
+        back.textContent = text.my_answer;
+
+        flashcard.appendChild(front);
+        flashcard.appendChild(back);
+
+        flashcard.addEventListener("click", () => {
+          flashcard.classList.toggle("flip");
+        });
+
+        document.querySelector(".flashcards-content").appendChild(flashcard);
+      }
+
+      contentArray.forEach(flashcardMaker);
+
+      function addFlashcard() {
+        const question = document.querySelector("#question");
+        const answer = document.querySelector("#answer");
+
+        let flashcard_info = {
+          my_question: question.value,
+          my_answer: answer.value,
+        };
+
+        contentArray.push(flashcard_info);
+        localStorage.setItem("items", JSON.stringify(contentArray));
+        flashcardMaker(
+          contentArray[contentArray.length - 1],
+          contentArray.length - 1
+        );
+        question.value = "";
+        answer.value = "";
+      }
+    </script>
+  </body>
+</html>
