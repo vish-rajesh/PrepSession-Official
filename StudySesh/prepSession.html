@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
+  <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="stylesheet" href="style1.css" />
@@ -9,176 +9,184 @@
       rel="stylesheet"
     />
     <title>Select Methods and Times</title>
-</head>
-<body>
+  </head>
+  <body>
     <div class="background">
-        <ul class="box-area">
-            <li></li>
-            <li></li>
-            <li></li>
-            <li></li>
-            <li></li>
-            <li></li>
-        </ul>
+      <ul class="box-area">
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+        <li></li>
+      </ul>
+      <div class="container">
+        <form id="methodsForm">
+          <!-- Select Methods Section -->
+          <div id="selectMethods" class="selectBox">
+            <h2>Select Methods</h2>
+            <div class="row">
+              <p>Flash Cards</p>
+              <label>
+                <input type="checkbox" value="Flash Cards" />
+                <span></span>
+              </label>
+            </div>
+            <div class="row">
+              <p>Self-Quizzing</p>
+              <label>
+                <input type="checkbox" value="Self-Quizzing" />
+                <span></span>
+              </label>
+            </div>
+            <div class="row">
+              <p>Rewrite key notes</p>
+              <label>
+                <input type="checkbox" value="Rewrite key notes" />
+                <span></span>
+              </label>
+            </div>
+            <div class="row">
+              <p>Feynman Technique</p>
+              <label>
+                <input type="checkbox" value="Feynman Technique" />
+                <span></span>
+              </label>
+            </div>
+            <div class="row">
+              <p>Blurting Method</p>
+              <label>
+                <input type="checkbox" value="Blurting Method" />
+                <span></span>
+              </label>
+            </div>
+            <div class="leftArrowMethods">
+              <button type="button" onclick="window.history.back()">
+                <img src="images/backArrow.png" />
+              </button>
+            </div>
+            <div class="rightArrowMethods">
+              <button type="button" onclick="validateMethodsSelection()">
+                <img src="images/nextArrow.png" />
+              </button>
+            </div>
+          </div>
+
+          <!-- Select Times Section -->
+          <div id="selectTimes" class="selectBox" style="display: none">
+            <h2>Select Times</h2>
+            <div class="row">
+              <p>Duration</p>
+              <select id="studyHours">
+                <option value="Hours" selected hidden>Hours</option>
+                <option value="00">0 Hours</option>
+                <option value="01">1 Hour</option>
+                <option value="02">2 Hours</option>
+                <option value="03">3 Hours</option>
+                <option value="04">4 Hours</option>
+              </select>
+              <select id="studyMinutes">
+                <option value="Minutes" selected hidden>Minutes</option>
+                <option value="00">0 Minutes</option>
+                <option value="15">15 Minutes</option>
+                <option value="30">30 Minutes</option>
+                <option value="45">45 Minutes</option>
+              </select>
+            </div>
+            <div class="row">
+              <p>Breaks</p>
+              <select id="breakMinutes">
+                <option value="Minutes" selected hidden>Minutes</option>
+                <option value="00">0 Minutes</option>
+                <option value="01">1 Minute</option>
+                <option value="02">2 Minutes</option>
+                <option value="03">3 Minutes</option>
+                <option value="04">4 Minutes</option>
+                <option value="05">5 Minutes</option>
+                <option value="10">10 Minutes</option>
+              </select>
+              <select id="breakSeconds">
+                <option value="Seconds" selected hidden>Seconds</option>
+                <option value="00">0 Seconds</option>
+              </select>
+            </div>
+            <div class="leftArrowTimes">
+              <button type="button" onclick="showSelectMethods()">
+                <img src="images/backArrow.png" />
+              </button>
+            </div>
+            <div class="rightArrowTimes">
+              <button type="button" onclick="validateTimesSelection()">
+                <img src="images/nextArrow.png" />
+              </button>
+            </div>
+          </div>
+
+          <!-- Study Session Section -->
+          <div id="sessionDetails" class="selectBox" style="display: none">
+            <div id="js_timer">
+              <div class="timer-container">
+                <img src="images/clock.png" alt="Clock" />
+                <div id="prepSessionText">PrepSession</div>
+                <img src="images/clock.png" alt="Clock" />
+              </div>
+              <input type="hidden" id="timeInput" />
+              <div class="buttonContainer">
+                <button class="start" onclick="startTimer()">Start</button>
+                <button
+                  class="back"
+                  onclick="window.location.href='study.html'"
+                >
+                  Back
+                </button>
+              </div>
+              <div id="selectedMethodsPanel">
+                <h2>Selected Study Methods</h2>
+                <ul id="methodList"></ul>
+              </div>
+            </div>
+          </div>
+        </form>
+      </div>
+      <section id="flashcardSection" style="display: none">
         <div class="container">
-            <form id="methodsForm">
-                <!-- Select Methods Section -->
-                <div id="selectMethods" class="selectBox">
-                    <h2>Select Methods</h2>
-                    <div class="row">
-                        <p>Flash Cards</p>
-                        <label>
-                            <input type="checkbox" value="Flash Cards" />
-                            <span></span>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <p>Self-Quizzing</p>
-                        <label>
-                            <input type="checkbox" value="Self-Quizzing" />
-                            <span></span>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <p>Rewrite key notes</p>
-                        <label>
-                            <input type="checkbox" value="Rewrite key notes" />
-                            <span></span>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <p>Feynman Technique</p>
-                        <label>
-                            <input type="checkbox" value="Feynman Technique" />
-                            <span></span>
-                        </label>
-                    </div>
-                    <div class="row">
-                        <p>Blurting Method</p>
-                        <label>
-                            <input type="checkbox" value="Blurting Method" />
-                            <span></span>
-                        </label>
-                    </div>
-                    <div class="leftArrowMethods">
-                        <button type="button" onclick="window.history.back()">
-                            <img src="images/backArrow.png" />
-                        </button>
-                    </div>
-                    <div class="rightArrowMethods">
-                        <button type="button" onclick="validateMethodsSelection()">
-                            <img src="images/nextArrow.png" />
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Select Times Section -->
-                <div id="selectTimes" class="selectBox" style="display: none">
-                    <h2>Select Times</h2>
-                    <div class="row">
-                        <p>Duration</p>
-                        <select id="studyHours">
-                            <option value="Hours" selected hidden>Hours</option>
-                            <option value="00">0 Hours</option>
-                            <option value="01">1 Hour</option>
-                            <option value="02">2 Hours</option>
-                            <option value="03">3 Hours</option>
-                            <option value="04">4 Hours</option>
-                        </select>
-                        <select id="studyMinutes">
-                            <option value="Minutes" selected hidden>Minutes</option>
-                            <option value="00">0 Minutes</option>
-                            <option value="15">15 Minutes</option>
-                            <option value="30">30 Minutes</option>
-                            <option value="45">45 Minutes</option>
-                        </select>
-                    </div>
-                    <div class="row">
-                        <p>Breaks</p>
-                        <select id="breakMinutes">
-                            <option value="Minutes" selected hidden>Minutes</option>
-                            <option value="00">0 Minutes</option>
-                            <option value="01">1 Minute</option>
-                            <option value="02">2 Minutes</option>
-                            <option value="03">3 Minutes</option>
-                            <option value="04">4 Minutes</option>
-                            <option value="05">5 Minutes</option>
-                            <option value="10">10 Minutes</option>
-                        </select>
-                        <select id="breakSeconds">
-                            <option value="Seconds" selected hidden>Seconds</option>
-                            <option value="00">0 Seconds</option>
-                        </select>
-                    </div>
-                    <div class="leftArrowTimes">
-                        <button type="button" onclick="showSelectMethods()">
-                            <img src="images/backArrow.png" />
-                        </button>
-                    </div>
-                    <div class="rightArrowTimes">
-                        <button type="button" onclick="validateTimesSelection()">
-                            <img src="images/nextArrow.png" />
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Study Session Section -->
-                <div id="sessionDetails" class="selectBox" style="display: none">
-                    <div id="js_timer">
-                        <div class="timer-container">
-                            <img src="images/clock.png" alt="Clock" />
-                            <div id="prepSessionText">PrepSession</div>
-                            <img src="images/clock.png" alt="Clock" />
-
-                        </div>
-                        <input type="hidden" id="timeInput" />
-                        <div class="buttonContainer">
-                            <button class="start" onclick="startTimer()">Start</button>
-                            <button class="back" onclick="window.location.href='study.html'">Back</button>
-                        </div>
-                        <div id="selectedMethodsPanel">
-                            <h2>Selected Study Methods</h2>
-                            <ul id="methodList"></ul>
-                        </div>
-                    </div>
-                </div>
-            </form>
-        </div>
-        <section id="flashcardSection" style="display: none">
-            <div class="container">
-                <div id="create_card" style="z-index: 1000; position: relative">
-                    <h2>Create Flashcard</h2>
-                    <label for="question">Question</label>
-                    <textarea id="question" maxlength="50"></textarea>
-                    <label for="answer" maxlength="100">Answer</label>
-                    <br />
-                    <textarea id="answer"></textarea>
-                    <div>
-                        <button id="save_card">Save</button>
-                        <button id="close_card_box">Close</button>
-                    </div>
-                </div>
+          <div id="create_card" style="z-index: 1000; position: relative">
+            <h2>Create Flashcard</h2>
+            <label for="question">Question</label>
+            <textarea id="question" maxlength="50"></textarea>
+            <label for="answer" maxlength="100">Answer</label>
+            <br />
+            <textarea id="answer"></textarea>
+            <div>
+              <button id="save_card">Save</button>
+              <button id="close_card_box">Close</button>
             </div>
-        </section>
-
-        <section id="flashcards" class="flashcards-container" style="display: none">
-            <div class="flashcards-wrapper">
-                <div class="flashcards-content"></div>
-            </div>
-        </section>
-
-        <!-- Popups -->
-        <div id="methodsPopup" class="popup">
-            <p>Select Minimum One Field</p>
-            <button onclick="closePopup('methodsPopup')">Close</button>
+          </div>
         </div>
+      </section>
 
-        <div id="timesPopup" class="popup">
-            <p>Select times for all four time slots</p>
-            <button onclick="closePopup('timesPopup')">Close</button>
+      <section
+        id="flashcards"
+        class="flashcards-container"
+        style="display: none"
+      >
+        <div class="flashcards-wrapper">
+          <div class="flashcards-content"></div>
         </div>
+      </section>
 
-        <div id="overlay" class="overlay"></div>
+      <!-- Popups -->
+      <div id="methodsPopup" class="popup">
+        <p>Select Minimum One Field</p>
+        <button onclick="closePopup('methodsPopup')">Close</button>
+      </div>
+
+      <div id="timesPopup" class="popup">
+        <p>Select times for all four time slots</p>
+        <button onclick="closePopup('timesPopup')">Close</button>
+      </div>
+
+      <div id="overlay" class="overlay"></div>
     </div>
 
     <script>
@@ -191,10 +199,14 @@
       let paused = false;
 
       function validateMethodsSelection() {
-        const checkboxes = document.querySelectorAll('#selectMethods input[type="checkbox"]');
-        const checked = Array.from(checkboxes).some(checkbox => checkbox.checked);
+        const checkboxes = document.querySelectorAll(
+          '#selectMethods input[type="checkbox"]'
+        );
+        const checked = Array.from(checkboxes).some(
+          (checkbox) => checkbox.checked
+        );
         if (!checked) {
-          showPopup('methodsPopup');
+          showPopup("methodsPopup");
         } else {
           showSelectTimes();
         }
@@ -212,20 +224,20 @@
           breakMinutes === "Minutes" ||
           breakSeconds === "Seconds"
         ) {
-          showPopup('timesPopup');
+          showPopup("timesPopup");
         } else {
           showSessionDetails();
         }
       }
 
       function showPopup(popupId) {
-        document.getElementById(popupId).style.display = 'block';
-        document.getElementById('overlay').style.display = 'block';
+        document.getElementById(popupId).style.display = "block";
+        document.getElementById("overlay").style.display = "block";
       }
 
       function closePopup(popupId) {
-        document.getElementById(popupId).style.display = 'none';
-        document.getElementById('overlay').style.display = 'none';
+        document.getElementById(popupId).style.display = "none";
+        document.getElementById("overlay").style.display = "none";
       }
 
       form.addEventListener("submit", (e) => {
@@ -392,7 +404,7 @@
 
       function runTask(index, schedule) {
         if (index >= schedule.length) {
-          window.location.href = 'studyRecap.html';
+          window.location.href = "studyRecap.html";
           return;
         }
 
@@ -497,72 +509,69 @@
       }
 
       // Logic for flashcards
-      var contentArray = localStorage.getItem("items")
-        ? JSON.parse(localStorage.getItem("items"))
-        : [];
+      let flashcards = [];
 
-      document.getElementById("save_card").addEventListener("click", () => {
-        addFlashcard();
-      });
+      // Function to create flashcard
+      function flashcardMaker(flashcard) {
+        const flashcardElement = document.createElement("div");
+        flashcardElement.className = "flashcard";
 
-      document.getElementById("delete_cards").addEventListener("click", () => {
-        localStorage.clear();
+        const front = document.createElement("div");
+        front.className = "front";
+        front.textContent = flashcard.question;
+
+        const back = document.createElement("div");
+        back.className = "back";
+        back.textContent = flashcard.answer;
+
+        flashcardElement.appendChild(front);
+        flashcardElement.appendChild(back);
+
+        flashcardElement.addEventListener("click", () => {
+          flashcardElement.classList.toggle("flip");
+        });
+
+        document
+          .querySelector(".flashcards-content")
+          .appendChild(flashcardElement);
+      }
+
+      // Function to add a new flashcard
+      function addFlashcard() {
+        const question = document.querySelector("#question").value;
+        const answer = document.querySelector("#answer").value;
+
+        if (question && answer) {
+          const newFlashcard = {
+            question: question,
+            answer: answer,
+          };
+
+          flashcards.push(newFlashcard);
+          flashcardMaker(newFlashcard);
+
+          // Clear input fields
+          document.querySelector("#question").value = "";
+          document.querySelector("#answer").value = "";
+        }
+      }
+
+      // Display flashcards from the array
+      function displayFlashcards() {
         document.querySelector(".flashcards-content").innerHTML = "";
-        contentArray = [];
-      });
+        flashcards.forEach(flashcardMaker);
+      }
 
-      document.getElementById("show_card_box").addEventListener("click", () => {
-        document.getElementById("create_card").style.display = "block";
-      });
+      // Event listeners for buttons
+      document
+        .getElementById("save_card")
+        .addEventListener("click", addFlashcard);
 
       document
         .getElementById("close_card_box")
         .addEventListener("click", () => {
           document.getElementById("create_card").style.display = "none";
         });
-
-      function flashcardMaker(text, delThisIndex) {
-        const flashcard = document.createElement("div");
-        flashcard.className = "flashcard";
-
-        const front = document.createElement("div");
-        front.className = "front";
-        front.textContent = text.my_question;
-
-        const back = document.createElement("div");
-        back.className = "back";
-        back.textContent = text.my_answer;
-
-        flashcard.appendChild(front);
-        flashcard.appendChild(back);
-
-        flashcard.addEventListener("click", () => {
-          flashcard.classList.toggle("flip");
-        });
-
-        document.querySelector(".flashcards-content").appendChild(flashcard);
-      }
-
-      contentArray.forEach(flashcardMaker);
-
-      function addFlashcard() {
-        const question = document.querySelector("#question");
-        const answer = document.querySelector("#answer");
-
-        let flashcard_info = {
-          my_question: question.value,
-          my_answer: answer.value,
-        };
-
-        contentArray.push(flashcard_info);
-        localStorage.setItem("items", JSON.stringify(contentArray));
-        flashcardMaker(
-          contentArray[contentArray.length - 1],
-          contentArray.length - 1
-        );
-        question.value = "";
-        answer.value = "";
-      }
     </script>
   </body>
 </html>
