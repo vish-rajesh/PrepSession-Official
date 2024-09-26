@@ -5,6 +5,14 @@
   box-sizing: border-box;
 }
 
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  overflow-y: scroll; /* Ensures scrollability */
+}
+
 .background {
   position: relative;
   width: 100%;
@@ -39,6 +47,9 @@
 }
 
 .container {
+  /* max-height: 100vh; */
+  /* overflow-y: auto; */
+  padding: 20px;
   width: 475px;
   padding: 75px 30px 1px 25px;
   border: 2px solid rgb(0, 0, 0);
@@ -281,7 +292,7 @@ input:checked ~ span::after {
 
 /* Style for the study session panel */
 .studyPanel {
-  width: 475px;
+  width: 275px;
   background-color: #627254;
   border: 2px solid #000;
   border-radius: 25px;
@@ -293,6 +304,10 @@ input:checked ~ span::after {
   left: 50%;
   transform: translateX(-50%);
   z-index: 2;
+}
+
+#sessionDetails {
+  width: 100%;
 }
 
 /* Flashcard styles */
@@ -308,6 +323,7 @@ input:checked ~ span::after {
 
 .flashcards-content {
   display: flex;
+  align-items: center;
 }
 
 .flashcard {
@@ -445,6 +461,10 @@ input:checked ~ span::after {
   font-size: 24px;
   font-weight: bold;
   margin-bottom: 20px;
+}
+
+.selectBox {
+  position: relative;
 }
 
 #prepSessionText {
