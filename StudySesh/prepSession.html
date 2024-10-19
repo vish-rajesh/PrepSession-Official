@@ -40,9 +40,9 @@
               </label>
             </div>
             <div class="row">
-              <p>Rewrite key notes</p>
+              <p>Rewrite Key Notes</p>
               <label>
-                <input type="checkbox" value="Rewrite key notes" />
+                <input type="checkbox" value="Rewrite Key Notes" />
                 <span></span>
               </label>
             </div>
@@ -122,48 +122,44 @@
             </div>
           </div>
 
-          <!-- Study Session Section -->
-          <div id="sessionDetails" class="selectBox" style="display: none">
-            <div id="js_timer">
-              <div class="timer-container">
-                <img src="images/clock.png" alt="Clock" />
-                <div id="prepSessionText">PrepSession</div>
-                <img src="images/clock.png" alt="Clock" />
-              </div>
-              <input type="hidden" id="timeInput" />
-              <div class="buttonContainer">
-                <button class="start" onclick="startTimer()">Start</button>
-                <button
-                  class="back"
-                  onclick="window.location.href='study.html'"
-                >
-                  Back
-                </button>
-              </div>
-              <div id="selectedMethodsPanel">
-                <h2>Selected Study Methods</h2>
-                <ul id="methodList"></ul>
+          <div class="row-container">
+            <div id="sessionDetails" class="selectBox" style="display: none">
+              <div id="js_timer">
+                <div class="timer-container">
+                  <img src="images/clock.png" alt="Clock" />
+                  <div id="prepSessionText">PrepSession</div>
+                  <img src="images/clock.png" alt="Clock" />
+                </div>
+                <input type="hidden" id="timeInput" />
+                <div class="buttonContainer">
+                  <button class="start" onclick="startTimer()">Start</button>
+                  <button class="back" onclick="window.location.href='study.html'">Back</button>
+                </div>
+                <div id="selectedMethodsPanel">
+                  <h2>Selected Study Methods</h2>
+                  <ul id="methodList"></ul>
+                </div>
               </div>
             </div>
+          
+            <section id="flashcardSection" style="display: none">
+              <div class="container">
+                <div id="create_card" style="z-index: 1000; position: relative">
+                  <h2>Create Flashcard</h2>
+                  <label for="question">Question</label>
+                  <textarea id="question" maxlength="50"></textarea>
+                  <label for="answer" maxlength="100">Answer</label>
+                  <br />
+                  <textarea id="answer"></textarea>
+                  <div>
+                    <button id="save_card">Save</button>
+                    <button id="close_card_box">Close</button>
+                  </div>
+                </div>
+              </div>
+            </section>
           </div>
-        </form>
-      </div>
-      <section id="flashcardSection" style="display: none">
-        <div class="container">
-          <div id="create_card" style="z-index: 1000; position: relative">
-            <h2>Create Flashcard</h2>
-            <label for="question">Question</label>
-            <textarea id="question" maxlength="50"></textarea>
-            <label for="answer" maxlength="100">Answer</label>
-            <br />
-            <textarea id="answer"></textarea>
-            <div>
-              <button id="save_card">Save</button>
-              <button id="close_card_box">Close</button>
-            </div>
-          </div>
-        </div>
-      </section>
+          
 
       <section
         id="flashcards"
@@ -341,7 +337,7 @@
               "Attempt to verbally or mentally say everything you remember about the study material.",
               "Attempt to verbally or mentally say everything you remember about the study material.",
             ]);
-          case "Rewrite key notes":
+          case "Rewrite Key Notes":
             return new studyMethod(25, [
               "Rewrite key notes from memory.",
               "Rewrite key notes with additional details.",

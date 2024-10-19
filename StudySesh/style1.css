@@ -306,8 +306,29 @@ input:checked ~ span::after {
   z-index: 2;
 }
 
-#sessionDetails {
+.row-container {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start; /* Align the sections at the top */
+  gap: 30px; /* Add some space between the two sections */
+  margin-top: 20px;
+}
+
+#sessionDetails,
+#flashcardSection {
+  width: 400px; /* Set a consistent width for both sections */
+}
+
+.container,
+.selectBox {
+  /* Ensure the background and container styles remain intact */
   width: 100%;
+  padding: 20px;
+  border: 2px solid rgb(0, 0, 0);
+  border-radius: 25px;
+  z-index: 1;
+  background-color: #627254;
+  box-shadow: 0 0 100px rgba(0, 0, 0, 0.4);
 }
 
 /* Flashcard styles */
