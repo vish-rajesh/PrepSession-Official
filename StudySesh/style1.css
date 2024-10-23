@@ -339,9 +339,13 @@ input:checked ~ span::after {
   align-items: center;
   justify-content: center;
   margin-top: 20px;
-  overflow-x: auto;
+  overflow-y: auto; /* Scrolls vertically only when necessary */
+  overflow-x: hidden;
   padding: 20px;
   height: 315px;
+  margin-right: 20px; /* Adds space for scrollbar visibility */
+  z-index: 1; /* Ensure this container stays clickable */
+  position: relative; /* Avoid interference from other elements */
 }
 
 .flashcards-content {
@@ -350,6 +354,22 @@ input:checked ~ span::after {
   flex-wrap: wrap;
   justify-content: center;
   gap: 20px;
+}
+
+/* Customizing the scrollbar */
+.flashcards-container::-webkit-scrollbar {
+  width: 12px; /* Wider scrollbar for easier dragging */
+}
+
+.flashcards-container::-webkit-scrollbar-thumb {
+  background-color: #698551; /* Scrollbar color */
+  border-radius: 10px; /* Rounded scrollbar edges */
+  border: 2px solid #627254; /* Ensures thumb contrast with background */
+}
+
+.flashcards-container::-webkit-scrollbar-track {
+  background-color: #e8e8e8; /* Track background */
+  border-radius: 10px;
 }
 
 .flashcard {
@@ -366,6 +386,24 @@ input:checked ~ span::after {
   height: 150px;
   perspective: 1000px;
   word-break: break-word;
+}
+
+/* Style for the delete button in flashcards */
+/* Style for the "X" in flashcards */
+.delete-x {
+  position: absolute;
+  top: 5px;
+  right: 10px;
+  color: red;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 10; /* Ensure it's on top */
+  transition: color 0.3s;
+}
+
+.delete-x:hover {
+  color: darkred; /* Change color on hover for visual feedback */
 }
 
 .flashcard.flip {

@@ -509,29 +509,50 @@
       let flashcards = [];
 
       // Function to create flashcard
-      function flashcardMaker(flashcard) {
-        const flashcardElement = document.createElement("div");
-        flashcardElement.className = "flashcard";
+      // Function to create flashcard
+function flashcardMaker(flashcard, index) {
+  const flashcardElement = document.createElement("div");
+  flashcardElement.className = "flashcard";
 
-        const front = document.createElement("div");
-        front.className = "front";
-        front.textContent = flashcard.question;
+  const front = document.createElement("div");
+  front.className = "front";
+  front.textContent = flashcard.question;
 
-        const back = document.createElement("div");
-        back.className = "back";
-        back.textContent = flashcard.answer;
+  const back = document.createElement("div");
+  back.className = "back";
+  back.textContent = flashcard.answer;
 
-        flashcardElement.appendChild(front);
-        flashcardElement.appendChild(back);
+  // Add an "X" in the top-right corner
+  const deleteX = document.createElement("div");
+  deleteX.className = "delete-x";
+  deleteX.textContent = "✕"; // Unicode for the "X" symbol
+  deleteX.onclick = () => deleteFlashcard(index);
 
-        flashcardElement.addEventListener("click", () => {
-          flashcardElement.classList.toggle("flip");
-        });
+  // Add event to flip the card
+  flashcardElement.addEventListener("click", () => {
+    flashcardElement.classList.toggle("flip");
+  });
 
-        document
-          .querySelector(".flashcards-content")
-          .appendChild(flashcardElement);
-      }
+  // Append the "X", front, and back sides to the flashcard
+  flashcardElement.appendChild(deleteX);
+  flashcardElement.appendChild(front);
+  flashcardElement.appendChild(back);
+
+  // Append the flashcard to the container
+  document.querySelector(".flashcards-content").appendChild(flashcardElement);
+}
+
+// Function to delete flashcard
+function deleteFlashcard(index) {
+  flashcards.splice(index, 1); // Remove flashcard from the array
+  displayFlashcards(); // Re-render the flashcards
+}
+
+// Function to display all flashcards
+function displayFlashcards() {
+  document.querySelector(".flashcards-content").innerHTML = ""; // Clear previous flashcards
+  flashcards.forEach((flashcard, index) => flashcardMaker(flashcard, index)); // Recreate all flashcards
+}
 
       // Function to add a new flashcard
       function addFlashcard() {
