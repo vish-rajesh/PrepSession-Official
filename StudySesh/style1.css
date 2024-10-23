@@ -24,6 +24,7 @@ body {
   align-items: center;
   justify-content: center;
   flex-direction: column;
+  z-index: 0;
 }
 
 .background button {
@@ -47,15 +48,14 @@ body {
 }
 
 .container {
-  /* max-height: 100vh; */
-  /* overflow-y: auto; */
   width: 475px;
   padding: 75px 30px 1px 25px;
   border: 2px solid rgb(0, 0, 0);
   border-radius: 25px;
-  z-index: 1;
   background-color: #627254;
   box-shadow: 0 0 100px rgba(0, 0, 0, 0.4);
+  z-index: 1;
+  position: relative;
 }
 
 .container h2 {
@@ -228,6 +228,7 @@ input:checked ~ span::after {
   background: rgba(255, 255, 255, 0.2);
   animation: animate 20s linear infinite;
   bottom: calc(100vh - 100% - 50px);
+  z-index: 0; /* Ensures it's behind the selectBox */
 }
 
 .box-area li:nth-child(1) {
@@ -308,25 +309,28 @@ input:checked ~ span::after {
 .row-container {
   display: flex;
   justify-content: center;
-  align-items: flex-start; /* Align the sections at the top */
+  align-items: center; /* Align the sections at the top */
   gap: 30px; /* Add some space between the two sections */
   margin-top: 20px;
 }
 
 #sessionDetails,
 #flashcardSection {
-  width: 400px; /* Set a consistent width for both sections */
+  width: 300%;
+  height: 307px;
 }
 
 .selectBox {
-  /* Ensure the background and container styles remain intact */
+  /* Existing styles */
+  position: relative;
   width: 100%;
   padding: 20px;
   border: 2px solid rgb(0, 0, 0);
   border-radius: 25px;
   z-index: 1;
-  background-color: #627254;
+  background-color: #627254; /* Solid background color to cover floating squares */
   box-shadow: 0 0 100px rgba(0, 0, 0, 0.4);
+  overflow: hidden; /* Ensures that the floating squares don't show through */
 }
 
 /* Flashcard styles */
@@ -335,14 +339,17 @@ input:checked ~ span::after {
   align-items: center;
   justify-content: center;
   margin-top: 20px;
-  width: 100%;
   overflow-x: auto;
   padding: 20px;
+  height: 315px;
 }
 
 .flashcards-content {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 20px;
 }
 
 .flashcard {
@@ -529,6 +536,22 @@ input:checked ~ span::after {
 .popup button:hover {
   transform: scale(1.1);
   background-color: #6d8865;
+}
+
+#selectMethods,
+#selectTimes {
+  position: relative;
+  z-index: 1000; /* Higher than other elements */
+}
+
+.popup,
+.overlay {
+  z-index: 1500; /* Ensures that popups appear over all other elements */
+}
+
+#methodsForm {
+  position: relative;
+  z-index: 999; /* Ensures the form stays on top */
 }
 
 .overlay {
