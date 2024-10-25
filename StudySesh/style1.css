@@ -317,7 +317,7 @@ input:checked ~ span::after {
 #sessionDetails,
 #flashcardSection {
   width: 300%;
-  height: 307px;
+  height: auto;
 }
 
 .selectBox {
@@ -325,27 +325,14 @@ input:checked ~ span::after {
   position: relative;
   width: 100%;
   padding: 20px;
+  color: #fff;
   border: 2px solid rgb(0, 0, 0);
   border-radius: 25px;
   z-index: 1;
   background-color: #627254; /* Solid background color to cover floating squares */
   box-shadow: 0 0 100px rgba(0, 0, 0, 0.4);
   overflow: hidden; /* Ensures that the floating squares don't show through */
-}
-
-/* Flashcard styles */
-.flashcards-container {
-  display: flex;
   align-items: center;
-  justify-content: center;
-  margin-top: 20px;
-  overflow-y: auto; /* Scrolls vertically only when necessary */
-  overflow-x: hidden;
-  padding: 20px;
-  height: 315px;
-  margin-right: 20px; /* Adds space for scrollbar visibility */
-  z-index: 1; /* Ensure this container stays clickable */
-  position: relative; /* Avoid interference from other elements */
 }
 
 .flashcards-content {
@@ -358,13 +345,13 @@ input:checked ~ span::after {
 
 /* Customizing the scrollbar */
 .flashcards-container::-webkit-scrollbar {
-  width: 12px; /* Wider scrollbar for easier dragging */
+  width: 14px; /* Wider scrollbar for easier dragging */
 }
 
 .flashcards-container::-webkit-scrollbar-thumb {
   background-color: #698551; /* Scrollbar color */
   border-radius: 10px; /* Rounded scrollbar edges */
-  border: 2px solid #627254; /* Ensures thumb contrast with background */
+  border: 2px solid #394033; /* Ensures thumb contrast with background */
 }
 
 .flashcards-container::-webkit-scrollbar-track {
@@ -372,42 +359,112 @@ input:checked ~ span::after {
   border-radius: 10px;
 }
 
-.flashcard {
-  border: 1px solid #ccc;
+/* Flashcard container */
+.flashcards-container {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-top: 20px;
   padding: 20px;
-  margin: 0 10px;
+  max-height: 400px;
+  overflow-y: hidden; /* Initially hide scrollbar */
+  overflow-x: hidden; /* Prevent horizontal scrolling */
+  border: 2px solid #647465;
+  border-radius: 15px;
+  background-color: rgba(59, 67, 53, 0.5); /* Transparent background */
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+  margin-right: 20px;
+  width: 90%;
+  z-index: 1;
+  position: relative;
+}
+
+/* Flashcard styles */
+.flashcard {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: #fbf3d5; /* Green background */
+  border: 4px solid rgb(174, 170, 170);
+  padding: 20px;
   cursor: pointer;
   text-align: center;
   transition: transform 0.6s;
   transform-style: preserve-3d;
-  position: relative;
-  background-color: #fff;
-  width: 200px;
-  height: 150px;
+  width: 300px;
+  height: 250px;
   perspective: 1000px;
   word-break: break-word;
+  position: relative;
+  font-size: 15px;
+  color: #000; /* White text for contrast */
 }
 
-/* Style for the delete button in flashcards */
-/* Style for the "X" in flashcards */
+/* Delete "X" styling */
 .delete-x {
   position: absolute;
   top: 5px;
   right: 10px;
-  color: red;
+  color: #fff;
   font-size: 18px;
   font-weight: bold;
   cursor: pointer;
-  z-index: 10; /* Ensure it's on top */
+  z-index: 10;
   transition: color 0.3s;
 }
 
 .delete-x:hover {
-  color: darkred; /* Change color on hover for visual feedback */
+  color: #282f22;
 }
 
 .flashcard.flip {
   transform: rotateY(180deg);
+}
+
+.flashcard .front {
+  font-weight: 600;
+  font-size: 18px;
+}
+
+.flashcard .front::before {
+  content: "Click to see Definition";
+  background-color: #627254; /* Slightly transparent background */
+  color: #fff;
+  font-size: 18px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%); /* Center the text */
+  padding: 10px;
+  border-radius: 5px;
+  opacity: 0; /* Hidden by default */
+  transition: opacity 0.3s ease-in-out;
+  pointer-events: none; /* Make it unclickable */
+}
+
+.flashcard .front:hover::before {
+  opacity: 1;
+}
+
+.flashcard .back::before {
+  content: "Click to see Term";
+  background-color: #627254; /* Slightly transparent background */
+  color: #fff;
+  font-weight: 600;
+  font-size: 18px;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%); /* Center the text */
+  padding: 10px;
+  border-radius: 5px;
+  opacity: 0; /* Hidden by default */
+  transition: opacity 0.3s ease-in-out;
+  pointer-events: none; /* Make it unclickable */
+}
+
+.flashcard .back:hover::before {
+  opacity: 1;
 }
 
 .flashcard .front,
@@ -427,6 +484,23 @@ input:checked ~ span::after {
   transform: rotateY(180deg);
 }
 
+/* Style for the "X" in flashcards */
+.delete-x {
+  position: absolute;
+  top: 5px;
+  right: 10px;
+  color: #627254;
+  font-size: 18px;
+  font-weight: bold;
+  cursor: pointer;
+  z-index: 10; /* Ensure it's on top */
+  transition: color 0.3s;
+}
+
+.delete-x:hover {
+  color: #282f22; /* Change color on hover for visual feedback */
+}
+
 #flashcardSection {
   z-index: 9999;
   top: 20px;
@@ -435,6 +509,7 @@ input:checked ~ span::after {
 
 #question,
 #answer {
+  resize: none;
   width: 100%;
   padding: 10px;
   margin-top: 10px;
@@ -445,20 +520,19 @@ input:checked ~ span::after {
   word-break: break-word;
 }
 
-#save_card,
-#close_card_box {
-  background-color: #698551;
+#save_card {
+  margin: 10px;
+  padding: 10px 20px;
+  background-color: #799561;
   color: #fff;
   border: none;
   border-radius: 5px;
-  padding: 10px 20px;
   cursor: pointer;
-  margin-top: 10px;
 }
 
-#save_card:hover,
-#close_card_box:hover {
-  background-color: #698d4e;
+#save_card:hover {
+  background-color: #c1dba8;
+  color: rgb(0, 0, 0);
 }
 
 .task p {
@@ -476,7 +550,7 @@ input:checked ~ span::after {
 .task button {
   margin: 10px;
   padding: 10px 20px;
-  background-color: #698551;
+  background-color: #799561;
   color: #fff;
   border: none;
   border-radius: 5px;
@@ -484,7 +558,8 @@ input:checked ~ span::after {
 }
 
 .task button:hover {
-  background-color: #799561;
+  background-color: #c1dba8;
+  color: rgb(0, 0, 0);
 }
 
 #js_timer .start,
@@ -611,6 +686,7 @@ input:checked ~ span::after {
 }
 
 .flashcard-input-container {
+  color: #fff;
   width: 100%;
   padding: 20px;
   border: 2px solid rgb(0, 0, 0);

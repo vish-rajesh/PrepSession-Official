@@ -150,13 +150,12 @@
                 <div id="create_card" style="z-index: 1000; position: relative">
                   <h2>Create Flashcard</h2>
                   <label for="question">Question</label>
-                  <textarea id="question" maxlength="50"></textarea>
-                  <label for="answer" maxlength="100">Answer</label>
+                  <textarea id="question" maxlength="200"></textarea>
+                  <label for="answer">Answer</label>
                   <br />
-                  <textarea id="answer"></textarea>
+                  <textarea id="answer" maxlength="400"></textarea>
                   <div>
                     <button id="save_card">Save</button>
-                    <button id="close_card_box">Close</button>
                   </div>
                 </div>
               </div>
@@ -329,9 +328,6 @@
               "Create flash cards for subtopics under 'Weak'",
               "Create flash cards for subtopics under 'Moderate'",
               "Create flash cards for subtopics under 'Strong'",
-              "Review flash cards under 'Weak'",
-              "Review flash cards under 'Moderate'",
-              "Review flash cards under 'Strong'",
             ]);
           case "Self-Quizzing":
             return new studyMethod(20, [
@@ -445,7 +441,7 @@
         // Check if Flash Cards is the current method
         if (task.task.includes("flash cards")) {
           document.getElementById("flashcardSection").style.display = "block";
-          document.getElementById("flashcards").style.display = "block";
+          document.getElementById("flashcards").style.display = "none";
         } else {
           document.getElementById("flashcardSection").style.display = "none";
           document.getElementById("flashcards").style.display = "none";
@@ -508,8 +504,7 @@
       // Logic for flashcards
       let flashcards = [];
 
-      // Function to create flashcard
-      // Function to create flashcard
+// Function to create flashcard
 function flashcardMaker(flashcard, index) {
   const flashcardElement = document.createElement("div");
   flashcardElement.className = "flashcard";
@@ -540,56 +535,59 @@ function flashcardMaker(flashcard, index) {
 
   // Append the flashcard to the container
   document.querySelector(".flashcards-content").appendChild(flashcardElement);
+
+  // Show the flashcards section when a flashcard is created
+  if (flashcards.length > 0) {
+    document.querySelector("#flashcards").style.display = "block";
+    document.querySelector(".flashcards-container").style.overflowY = "auto";
+  }
 }
 
 // Function to delete flashcard
 function deleteFlashcard(index) {
   flashcards.splice(index, 1); // Remove flashcard from the array
   displayFlashcards(); // Re-render the flashcards
+
+  // Hide the flashcards section if no flashcards are left
+  if (flashcards.length === 0) {
+    document.querySelector("#flashcards").style.display = "none";
+  }
+}
+
+// Function to add a new flashcard
+function addFlashcard() {
+  const question = document.querySelector("#question").value;
+  const answer = document.querySelector("#answer").value;
+
+  if (question && answer) {
+    const newFlashcard = {
+      question: question,
+      answer: answer,
+    };
+
+    flashcards.push(newFlashcard);
+    flashcardMaker(newFlashcard);
+
+    // Clear input fields
+    document.querySelector("#question").value = "";
+    document.querySelector("#answer").value = "";
+  }
 }
 
 // Function to display all flashcards
 function displayFlashcards() {
   document.querySelector(".flashcards-content").innerHTML = ""; // Clear previous flashcards
   flashcards.forEach((flashcard, index) => flashcardMaker(flashcard, index)); // Recreate all flashcards
+
+  // Hide the flashcards section if no flashcards are left
+  if (flashcards.length === 0) {
+    document.querySelector("#flashcards").style.display = "none";
+  }
 }
 
-      // Function to add a new flashcard
-      function addFlashcard() {
-        const question = document.querySelector("#question").value;
-        const answer = document.querySelector("#answer").value;
+// Event listeners for buttons
+document.getElementById("save_card").addEventListener("click", addFlashcard);
 
-        if (question && answer) {
-          const newFlashcard = {
-            question: question,
-            answer: answer,
-          };
-
-          flashcards.push(newFlashcard);
-          flashcardMaker(newFlashcard);
-
-          // Clear input fields
-          document.querySelector("#question").value = "";
-          document.querySelector("#answer").value = "";
-        }
-      }
-
-      // Display flashcards from the array
-      function displayFlashcards() {
-        document.querySelector(".flashcards-content").innerHTML = "";
-        flashcards.forEach(flashcardMaker);
-      }
-
-      // Event listeners for buttons
-      document
-        .getElementById("save_card")
-        .addEventListener("click", addFlashcard);
-
-      document
-        .getElementById("close_card_box")
-        .addEventListener("click", () => {
-          document.getElementById("create_card").style.display = "none";
-        });
     </script>
   </body>
 </html>
