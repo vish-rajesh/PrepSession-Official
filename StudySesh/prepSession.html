@@ -11,6 +11,86 @@
     <title>Select Methods and Times</title>
   </head>
   <body>
+    <header>
+      <div class="left-nav">
+        <a href="home.html" class="logo-container active">
+          <img class="logo" src="images/logo.png" alt="Logo" />
+        </a>
+      </div>
+      <nav class="navigation">
+        <a href="about.html" class="nav-link">About</a>
+        <a href="study.html" class="nav-study">STUDY</a>
+        <div class="right-nav">
+          <button class="btnLogin-popup">Log in</button>
+          <button class="btnSignup-popup">Sign up</button>
+        </div>
+      </nav>
+    </header>
+
+    <div class="wrapper hidden">
+      <span class="icon-close"><ion-icon name="close-outline"></ion-icon></span>
+      <div class="form-box login">
+        <h2>Login</h2>
+        <form action="#">
+          <div class="input-box">
+            <span class="icon"><ion-icon name="mail-outline"></ion-icon></span>
+            <input type="email" placeholder="Email" required />
+          </div>
+          <div class="input-box">
+            <span class="icon"
+              ><ion-icon name="lock-closed-outline"></ion-icon
+            ></span>
+            <input type="password" placeholder="Password" required />
+          </div>
+          <div class="remember-forgot">
+            <label><input type="checkbox" />Remember me</label>
+            <a href="#">Forgot Password?</a>
+          </div>
+          <button type="submit" class="btn">Login</button>
+          <div class="login-register">
+            <p>
+              Don't have an account?
+              <a href="#" class="register-link">Register</a>
+            </p>
+          </div>
+        </form>
+      </div>
+
+      <div class="form-box register">
+        <h2>Registration</h2>
+        <form action="#">
+          <div class="input-box">
+            <span class="icon"
+              ><ion-icon name="person-outline"></ion-icon
+            ></span>
+            <input type="text" placeholder="Username" required />
+          </div>
+          <div class="input-box">
+            <span class="icon"><ion-icon name="mail-outline"></ion-icon></span>
+            <input type="email" placeholder="Email" required />
+          </div>
+          <div class="input-box">
+            <span class="icon"
+              ><ion-icon name="lock-closed-outline"></ion-icon
+            ></span>
+            <input type="password" placeholder="Password" required />
+          </div>
+          <div class="remember-forgot">
+            <label
+              ><input type="checkbox" /> I agree to the terms &
+              conditions</label
+            >
+          </div>
+          <button type="submit" class="btn">Register</button>
+          <div class="login-register">
+            <p>
+              Already have an account?
+              <a href="#" class="login-link">Login</a>
+            </p>
+          </div>
+        </form>
+      </div>
+    </div>
     <div class="background">
       <ul class="box-area">
         <li></li>
@@ -94,7 +174,7 @@
                 <option value="45">45 Minutes</option>
               </select>
             </div>
-            <div class="row">
+            <div class="row"  style = "display:none">
               <p>Breaks</p>
               <select id="breakMinutes">
                 <option value="Minutes" selected hidden>Minutes</option>
@@ -161,6 +241,51 @@
               </div>
             </section>
 
+      
+ <!-- Self-Quizzing Section -->
+ <section id="selfQuizzingSection" style="display: none" style="z-index: 1000; position: relative">
+  <div id="create_question" style="position: relative">
+    <h2>Create Self-Quiz Question</h2>
+    <label for="quizQuestion">Question</label>
+    <textarea id="quizQuestion" maxlength="100"></textarea>
+    <label for="quizAnswer">Answer</label>
+    <br />
+    <textarea id="quizAnswer" maxlength="100"></textarea>
+    <div>
+      <button id="save_question">Save</button>
+      <button id="start_quiz">Start Quiz</button>
+    </div>
+  </div>
+</section>
+
+<!-- Quiz Content Section -->
+<section id="quizSection" style="display: none;">
+  <div class="quizQuestions" style="z-index: 1000; position: relative">
+      <h2>Answer the Question</h2>
+      <p id="displayQuestion"></p>
+      <input type="text" id="userAnswer" placeholder="Your Answer" />
+      <div class="quiz-buttons">
+          <button id="submitAnswer">Submit</button>
+          <button id="skipQuestion">Skip Question</button>
+          <button id="endQuiz">End Quiz</button>
+      </div>
+      <p id="feedback" style="display: none;"></p>
+  </div>
+</section>
+
+<div id="recapSection" style="display: none;">
+  <h2>Quiz Recap</h2>
+  <p id="recapCorrectAnswers"></p>
+  <p id="recapScore"></p>
+  <div class="button-container">
+    <button id="retakeQuiz">Retake Quiz</button>
+    <button id="createNewQuiz">Create New Quiz</button>
+  </div>
+</div>
+
+
+                     
+              
       <!-- Popups -->
       <div id="methodsPopup" class="popup">
         <p>Select Minimum One Field</p>
@@ -210,14 +335,10 @@
       function validateTimesSelection() {
         const studyHours = document.getElementById("studyHours").value;
         const studyMinutes = document.getElementById("studyMinutes").value;
-        const breakMinutes = document.getElementById("breakMinutes").value;
-        const breakSeconds = document.getElementById("breakSeconds").value;
 
         if (
           studyHours === "Hours" ||
-          studyMinutes === "Minutes" ||
-          breakMinutes === "Minutes" ||
-          breakSeconds === "Seconds"
+          studyMinutes === "Minutes"
         ) {
           showPopup("timesPopup");
         } else {
@@ -329,11 +450,11 @@
               "Create flash cards for subtopics under 'Moderate'",
               "Create flash cards for subtopics under 'Strong'",
             ]);
-          case "Self-Quizzing":
-            return new studyMethod(20, [
-              "Attempt to verbally or mentally say everything you remember about the study material.",
-              "Attempt to verbally or mentally say everything you remember about the study material.",
-            ]);
+            case "Self-Quizzing":
+      return new studyMethod(20, [
+        "Add questions for self-quizzing.",
+        "Review and quiz yourself on saved questions.",
+      ]);
           case "Rewrite Key Notes":
             return new studyMethod(25, [
               "Rewrite key notes from memory.",
@@ -387,6 +508,8 @@
         displaySchedule(schedule);
       }
 
+
+
       function displaySchedule(schedule) {
         const sessionContainer = document.getElementById("sessionDetails");
         sessionContainer.innerHTML = "";
@@ -396,60 +519,82 @@
       }
 
       function runTask(index, schedule) {
-        if (index >= schedule.length) {
-          window.location.href = "studyRecap.html";
-          return;
-        }
+  if (index >= schedule.length) {
+    window.location.href = "studyRecap.html";
+    return;
+  }
 
-        currentTaskIndex = index;
-        const task = schedule[index];
-        const sessionContainer = document.getElementById("sessionDetails");
-        sessionContainer.innerHTML = ""; // Clear previous task
+  currentTaskIndex = index;
+  const task = schedule[index];
+  const sessionContainer = document.getElementById("sessionDetails");
+  sessionContainer.innerHTML = ""; // Clear previous task
 
-        const taskDiv = document.createElement("div");
-        taskDiv.className = "task";
-        taskDiv.id = `task-${index}`;
+  const taskDiv = document.createElement("div");
+  taskDiv.className = "task";
+  taskDiv.id = `task-${index}`;
 
-        const taskText = document.createElement("p");
-        taskText.textContent = task.task;
+  const taskText = document.createElement("p");
+  taskText.textContent = task.task;
 
-        const taskTimer = document.createElement("div");
-        taskTimer.className = "task-timer";
-        taskTimer.id = `task-timer-${index}`;
-        taskTimer.textContent = formatTime(task.time * 60);
+  // Container for the timer and icon
+  const timerContainer = document.createElement("div");
+  timerContainer.className = "task-timer-container";
 
-        const skipButton = document.createElement("button");
-        skipButton.textContent = "Skip Task";
-        skipButton.onclick = () => skipTask(index, schedule);
+  const timerIcon = document.createElement("img");
+  timerIcon.src = "images/clock.png"; // Update with your icon path
+  timerIcon.alt = "Timer Icon";
+  timerIcon.className = "timer-icon";
 
-        const pauseButton = document.createElement("button");
-        pauseButton.textContent = "Pause";
-        pauseButton.onclick = () => pauseTask();
+  const taskTimer = document.createElement("div");
+  taskTimer.className = "task-timer";
+  taskTimer.id = `task-timer-${index}`;
+  taskTimer.textContent = formatTime(task.time * 60);
 
-        const resumeButton = document.createElement("button");
-        resumeButton.textContent = "Resume";
-        resumeButton.onclick = () => resumeTask();
+  // Append the timer and icon to the timer container
+  timerContainer.appendChild(timerIcon);
+  timerContainer.appendChild(taskTimer);
 
-        taskDiv.appendChild(taskText);
-        taskDiv.appendChild(taskTimer);
-        taskDiv.appendChild(skipButton);
-        taskDiv.appendChild(pauseButton);
-        taskDiv.appendChild(resumeButton);
+  const buttonContainer = document.createElement("div");
+  buttonContainer.className = "button-container"; // Class to style the button layout
+  const skipButton = document.createElement("button");
+  skipButton.textContent = "Skip Task";
+  skipButton.onclick = () => skipTask(index, schedule);
 
-        sessionContainer.appendChild(taskDiv);
+  const pauseButton = document.createElement("button");
+  pauseButton.textContent = "Pause";
+  pauseButton.onclick = () => pauseTask();
 
-        // Check if Flash Cards is the current method
-        if (task.task.includes("flash cards")) {
-          document.getElementById("flashcardSection").style.display = "block";
-          document.getElementById("flashcards").style.display = "none";
-        } else {
-          document.getElementById("flashcardSection").style.display = "none";
-          document.getElementById("flashcards").style.display = "none";
-        }
+  const resumeButton = document.createElement("button");
+  resumeButton.textContent = "Resume";
+  resumeButton.onclick = () => resumeTask();
 
-        // Start task timer
-        startTaskTimer(index, task.time, schedule);
-      }
+  buttonContainer.appendChild(skipButton);
+  buttonContainer.appendChild(pauseButton);
+  buttonContainer.appendChild(resumeButton);
+
+  taskDiv.appendChild(taskText);
+  taskDiv.appendChild(timerContainer); // Add the timer container to taskDiv
+  taskDiv.appendChild(buttonContainer);
+
+  sessionContainer.appendChild(taskDiv);
+
+
+  // Toggle between flashcard and self-quizzing sections
+  if (task.task.includes("flash cards")) {
+    document.getElementById("flashcardSection").style.display = "block";
+    document.getElementById("selfQuizzingSection").style.display = "none";
+  } else if (task.task.includes("self-quizzing")) {
+    document.getElementById("selfQuizzingSection").style.display = "block";
+
+    document.getElementById("flashcardSection").style.display = "none";
+    document.getElementById("flashcards").style.display = "none";
+  } else {
+    document.getElementById("flashcardSection").style.display = "none";
+    document.getElementById("selfQuizzingSection").style.display = "none";
+  }
+
+  startTaskTimer(index, task.time, schedule);
+}
 
       function startTaskTimer(index, time, schedule) {
         if (!paused) {
@@ -588,6 +733,122 @@ function displayFlashcards() {
 // Event listeners for buttons
 document.getElementById("save_card").addEventListener("click", addFlashcard);
 
+// Quiz data and control variables
+const quizQuestions = [];
+let currentQuizIndex = 0;
+let correctAnswers = 0;
+
+// Save the quiz question
+document.getElementById("save_question").addEventListener("click", () => {
+    const question = document.getElementById("quizQuestion").value;
+    const answer = document.getElementById("quizAnswer").value;
+
+    if (question && answer) {
+        quizQuestions.push({ question, answer });
+        document.getElementById("quizQuestion").value = "";
+        document.getElementById("quizAnswer").value = "";
+        alert("Question saved!");
+    } else {
+        alert("Please enter both a question and an answer.");
+    }
+});
+
+// Start the quiz
+document.getElementById("start_quiz").addEventListener("click", () => {
+    if (quizQuestions.length > 0) {
+        document.getElementById("quizSection").style.display = "block";
+        document.getElementById("selfQuizzingSection").style.display = "none";
+        displayQuizQuestion();
+    } else {
+        alert("Please save at least one question before starting the quiz.");
+    }
+});
+
+// Display the current question
+function displayQuizQuestion() {
+    document.getElementById("displayQuestion").textContent = quizQuestions[currentQuizIndex].question;
+    document.getElementById("userAnswer").value = "";
+    document.getElementById("feedback").style.display = "none";
+}
+
+// Submit answer and check correctness
+document.getElementById("submitAnswer").addEventListener("click", () => {
+    const userAnswer = document.getElementById("userAnswer").value;
+    const correctAnswer = quizQuestions[currentQuizIndex].answer;
+    const feedback = document.getElementById("feedback");
+
+    if (userAnswer.toLowerCase().trim() === correctAnswer.toLowerCase().trim()) {
+        feedback.textContent = "Correct! Moving to the next question.";
+        correctAnswers++;
+    } else {
+        feedback.textContent = "Incorrect, retake the quiz at the end.";
+    }
+
+    feedback.style.display = "block";
+    currentQuizIndex++;
+    setTimeout(() => {
+        if (currentQuizIndex < quizQuestions.length) {
+            displayQuizQuestion();
+        } else {
+            showRecap();
+        }
+    }, 1000);
+});
+
+// Skip question
+document.getElementById("skipQuestion").addEventListener("click", () => {
+    currentQuizIndex++;
+    if (currentQuizIndex < quizQuestions.length) {
+        displayQuizQuestion();
+    } else {
+        showRecap();
+    }
+});
+
+// End quiz early
+document.getElementById("endQuiz").addEventListener("click", showRecap);
+
+// Show recap
+function showRecap() {
+    document.getElementById("quizSection").style.display = "none";
+    document.getElementById("recapSection").style.display = "flex";
+    const recapText = `You got ${correctAnswers} out of ${quizQuestions.length} correct.`;
+    const scorePercentage = Math.round((correctAnswers / quizQuestions.length) * 100);
+
+    document.getElementById("recapCorrectAnswers").textContent = recapText;
+    document.getElementById("recapScore").textContent = `Your Score: ${scorePercentage}%`;
+}
+
+// Retake quiz
+document.getElementById("retakeQuiz").addEventListener("click", () => {
+    currentQuizIndex = 0;
+    correctAnswers = 0;
+    document.getElementById("recapSection").style.display = "none";
+    displayQuizQuestion();
+    document.getElementById("quizSection").style.display = "block";
+});
+
+// Create new quiz
+document.getElementById("createNewQuiz").addEventListener("click", () => {
+    quizQuestions.length = 0;
+    currentQuizIndex = 0;
+    correctAnswers = 0;
+    document.getElementById("recapSection").style.display = "none";
+    document.getElementById("selfQuizzingSection").style.display = "block";
+});
+
+
+
     </script>
+        <script src="scriptSignLogin.js"></script>
+    <script src="script.js"></script>
+    <script
+    type="module"
+    src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.esm.js"
+  ></script>
+  <script
+    nomodule
+    src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"
+  ></script>
   </body>
 </html>

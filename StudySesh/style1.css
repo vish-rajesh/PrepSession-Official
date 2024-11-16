@@ -13,6 +13,283 @@ body {
   overflow-y: scroll; /* Ensures scrollability */
 }
 
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  padding: 10px 20px;
+  background: #fbf3d5;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  z-index: 9999999;
+  box-shadow: 0px 2px 5px rgba(0, 0, 0, 0.3);
+}
+
+.left-nav {
+  display: flex;
+  align-items: center;
+}
+
+.logo-container {
+  display: flex;
+  align-items: center;
+  text-decoration: none;
+  position: relative;
+}
+
+.logo-container.active::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #000000;
+}
+
+.logo {
+  width: 125px;
+  height: auto;
+}
+
+.navigation .nav-study {
+  background: transparent;
+  border: 2px solid #000000;
+  outline: none;
+  border-radius: 15px;
+  cursor: pointer;
+  font-size: 1.1em;
+  color: #000000;
+  padding: 10px 30px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.navigation .btnLogin-popup,
+.navigation .btnSignup-popup {
+  background-color: #9f9773;
+  color: #fbf3d5;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  transition: background-color 0.3s, transform 0.3s;
+}
+
+.navigation .btnLogin-popup:hover,
+.navigation .btnSignup-popup:hover {
+  background-color: #cdc194;
+  color: #000000;
+  transform: scale(1.05);
+}
+
+.login-register {
+  text-align: center;
+  color: #3b522a;
+  font-size: 14px;
+}
+
+.login-register a {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.login-register a:hover {
+  text-decoration: underline;
+}
+
+.nav-link {
+  font-size: 16px;
+  color: #333;
+  text-decoration: none;
+  position: relative;
+}
+
+.nav-link.active::after {
+  content: "";
+  position: absolute;
+  bottom: -5px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background-color: #000000;
+}
+
+.navigation {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  flex: 1;
+  padding: 0 20px;
+}
+
+.right-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.navigation a,
+.navigation button {
+  font-size: 16px;
+  color: #333;
+  text-decoration: none;
+  background: none;
+  border: none;
+  cursor: pointer;
+  padding: 10px 15px;
+  border-radius: 5px;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+.navigation a:hover,
+.navigation button:hover {
+  background-color: #75975b;
+  color: #fbf3d5;
+}
+
+.navigation .nav-study.current-page {
+  background-color: #75975b; /* Green background */
+  color: #fbf3d5;
+}
+
+.navigation .nav-study.current-page:hover {
+  background-color: #fbf3d5; /* White background on hover */
+  color: #000000; /* Change text color if needed */
+}
+
+.wrapper {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 400px;
+  height: auto;
+  background: #9f9773;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 20px;
+  box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+  display: none;
+  justify-content: center;
+  align-items: center;
+  z-index: 1000000;
+  padding: 20px;
+}
+
+.wrapper.active-popup {
+  display: flex;
+}
+
+.wrapper .form-box {
+  width: 100%;
+  padding: 20px;
+  display: none;
+}
+
+.wrapper .form-box.active {
+  display: block;
+}
+
+.wrapper .icon-close {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 30px;
+  height: 30px;
+  font-size: 1.5em;
+  color: #fff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  z-index: 1;
+}
+
+.form-box h2 {
+  font-size: 2em;
+  color: #ffffff;
+  text-align: center;
+}
+
+.input-box {
+  position: relative;
+  margin: 20px 0;
+}
+
+.input-box .icon {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  left: 10px;
+  color: #ffffff;
+}
+
+.input-box input {
+  width: 100%;
+  padding: 10px 40px;
+  background: rgba(255, 255, 255, 0.4);
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 16px;
+  border-radius: 5px;
+  box-sizing: border-box;
+}
+
+.remember-forgot {
+  display: flex;
+  justify-content: space-between;
+  color: #ffffff;
+  font-size: 14px;
+}
+
+.remember-forgot label {
+  display: flex;
+  align-items: center;
+}
+
+.remember-forgot a {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.remember-forgot a:hover {
+  text-decoration: underline;
+}
+
+.btn {
+  width: 100%;
+  background: #617f4d;
+  border: none;
+  padding: 10px;
+  cursor: pointer;
+  font-size: 16px;
+  color: #fbf3d5;
+  border-radius: 5px;
+  transition: 0.3s;
+}
+
+.btn:hover {
+  background: #3b522a;
+}
+
+.login-register {
+  text-align: center;
+  color: #3b522a;
+  font-size: 14px;
+}
+
+.login-register a {
+  color: #ffffff;
+  text-decoration: none;
+}
+
+.login-register a:hover {
+  text-decoration: underline;
+}
+
 .background {
   position: relative;
   width: 100%;
@@ -25,6 +302,7 @@ body {
   justify-content: center;
   flex-direction: column;
   z-index: 0;
+  margin-top: 50px;
 }
 
 .background button {
@@ -312,12 +590,68 @@ input:checked ~ span::after {
   align-items: center; /* Align the sections at the top */
   gap: 30px; /* Add some space between the two sections */
   margin-top: 20px;
+  padding-left: 0%;
+  padding-right: 0%;
 }
 
-#sessionDetails,
-#flashcardSection {
-  width: 300%;
+#sessionDetails {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 275%;
   height: auto;
+  background-color: #627254; /* Or any other color that suits your design */
+  padding: 20px;
+  box-shadow: 0 0 100px rgba(0, 0, 0, 0.4);
+  border: 2px solid #000;
+  border-radius: 15px;
+}
+
+.task-timer-container {
+  margin-top: 20px;
+  margin-bottom: 20px;
+  display: flex;
+  align-items: center;
+  width: auto;
+  gap: 8px; /* Space between icon and timer text */
+  justify-content: center; /* Center alignment */
+}
+
+/* Styling for timer icon */
+.timer-icon {
+  width: 57px;
+  height: 57px;
+  margin-bottom: 19px;
+}
+
+/* Centered alignment for button container */
+.button-container {
+  display: flex;
+  gap: 10px; /* Spacing between buttons */
+  justify-content: center;
+}
+
+.task {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  width: 100%;
+  max-width: 600px; /* Adjust width if needed */
+}
+
+.task-timer,
+.task p {
+  font-size: 24px;
+  margin: 10px 0;
+  font-weight: bold;
+  flex-direction: row;
+}
+
+.buttonContainer {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
 }
 
 .selectBox {
@@ -680,9 +1014,12 @@ input:checked ~ span::after {
 
 .timer-container {
   display: flex;
-  align-items: center;
   justify-content: center;
-  margin: 20px 0;
+  align-items: center; /* Align the sections at the top */
+  gap: 30px; /* Add some space between the two sections */
+  margin-top: 20px;
+  padding-left: 0%;
+  padding-right: 0%;
 }
 
 .flashcard-input-container {
@@ -700,4 +1037,220 @@ input:checked ~ span::after {
   width: 50px;
   height: 50px;
   margin-bottom: 25px;
+}
+/* General styling for the self-quizzing section */
+#selfQuizzingSection {
+  display: none;
+  color: #fff;
+  width: 230%;
+  padding: 20px;
+  border: 2px solid #000;
+  border-radius: 15px;
+  background-color: #627254;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+  margin: 20px auto;
+  font-family: "Baloo 2", cursive;
+  z-index: 3000;
+}
+
+#create_question {
+  justify-content: center;
+  align-items: center;
+}
+.quizQuestions {
+  color: #fff;
+  width: auto;
+  padding: 20px;
+  border: 2px solid rgb(0, 0, 0);
+  border-radius: 25px;
+  z-index: 1;
+  background-color: #627254;
+  box-shadow: 0 0 100px rgba(0, 0, 0, 0.4);
+}
+
+#selfQuizzingSection h2 {
+  color: #fff;
+  font-size: 35px;
+  margin-bottom: 15px;
+}
+
+#selfQuizzingSection textarea,
+#selfQuizzingSection input[type="text"] #quizSection textarea,
+#quizSection input[type="text"] {
+  width: 90%;
+  padding: 10px;
+  margin-top: 10px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  font-size: 1rem;
+  resize: none;
+  background-color: #f7f7f7;
+  color: #333;
+  z-index: 3001;
+}
+
+#selfQuizzingSection button {
+  background-color: #799561;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  width: 25%;
+  margin: 10px 5px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.3s, transform 0.3s;
+}
+
+#selfQuizzingSection button:hover {
+  background-color: #c1dba8;
+  color: rgb(0, 0, 0);
+}
+
+.quizQuestions button {
+  background-color: #799561;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  width: 25%;
+  margin: 10px 5px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.3s, transform 0.3s;
+}
+
+.quizQuestions button:hover {
+  background-color: #c1dba8;
+  color: rgb(0, 0, 0);
+}
+
+/* Button alignment in quiz */
+#quizSection button,
+#quizRecap button {
+  margin: 10px;
+  padding: 10px 20px;
+  background-color: #799561;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: background-color 0.3s, transform 0.3s;
+}
+
+#quizSection button:hover,
+#quizRecap button:hover {
+  background-color: #c1dba8;
+  color: rgb(0, 0, 0);
+}
+
+/* Button layout */
+#quizSection,
+#quizRecap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.quiz-buttons {
+  display: flex;
+  align-items: center; /* Centers the buttons vertically */
+  gap: 10px; /* Adds space between the buttons */
+  margin-top: 15px;
+  text-align: center; /* Ensures text alignment is centered */
+  width: 100%; /* Ensures the container spans the full width */
+}
+
+#recapSection {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  width: 90%;
+  max-width: 600px;
+  padding: 20px;
+  border: 2px solid #000;
+  border-radius: 15px;
+  background-color: #627254;
+  box-shadow: 0 0 10px rgba(0, 0, 0, 0.4);
+  margin: 20px auto;
+  font-family: "Baloo 2", cursive;
+  z-index: 3000;
+}
+
+#recapSection h2 {
+  font-size: 28px;
+  margin-bottom: 20px;
+  text-align: center;
+}
+
+#recapSection p {
+  font-size: 18px;
+  margin: 10px 0;
+  text-align: center;
+}
+
+#recapSection .button-container {
+  display: flex;
+  flex-direction: row;
+  gap: 15px;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+#recapSection button {
+  background-color: #799561;
+  color: #fff;
+  border: none;
+  border-radius: 5px;
+  padding: 10px 20px;
+  cursor: pointer;
+  font-size: 13px;
+  transition: background-color 0.3s, transform 0.3s;
+}
+
+#recapSection button:hover {
+  background-color: #c1dba8;
+  color: rgb(0, 0, 0);
+}
+
+#recapSection .score-summary {
+  margin-top: 20px;
+  text-align: center;
+  font-size: 20px;
+  font-weight: bold;
+}
+
+#recapSection button:hover {
+  background-color: #c1dba8;
+  color: rgb(0, 0, 0);
+}
+
+#quizSection .button-container,
+#quizRecap .button-container {
+  display: flex;
+  gap: 20px; /* Space between buttons */
+  justify-content: center;
+  align-items: center;
+  margin-top: 15px;
+}
+
+#displayQuestion {
+  font-size: 18px;
+  margin-bottom: 15px;
+}
+
+#feedback {
+  margin-top: 15px;
+  font-size: 18px;
+  font-weight: bold;
+}
+
+#feedback.correct {
+  color: #4caf50; /* Green for correct answer */
+}
+
+#feedback.incorrect {
+  color: #f44336; /* Red for incorrect answer */
 }
