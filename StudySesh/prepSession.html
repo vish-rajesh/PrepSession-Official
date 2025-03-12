@@ -104,7 +104,31 @@
       <div class="container">
         <form id="methodsForm">
           <!-- Select Methods Section -->
-          <div id="selectMethods">
+          <section id="aiSelectionPage">
+            <div class="ai-container">
+                <h1>GPT-Powered Study</h1>
+                <p>Choose how you want to study. Use AI to generate study materials from your notes or do it manually.</p>
+                <div class="ai-buttons">
+                  <button id="chooseAI" onclick="aiSelection()">
+                    GPT-Powered
+                  </button>
+                  <button id="chooseManual" onclick="manualSelection()">
+                    Manual
+                  </button>
+                </div>
+            </div>
+        </section>
+        <div id="notes-input" style="display: none;">
+          <label for="notes">Put your notes here. We'll do the rest.</label>
+          <textarea id="notes" maxlength="4000" placeholder="Start typing..."></textarea>
+          <div class="char-counter-container">
+              <div class="char-counter" id="charCounter">0/4000 characters</div>
+              <button id="continueToMethods" onclick="notesSubmission()">Continue</button>
+          </div>
+      </div>
+      
+        
+          <div id="selectMethods" style = "display: none;">
             <h2>Select Methods</h2>
             <div class="row">
               <p>Flash Cards</p>
@@ -121,9 +145,9 @@
               </label>
             </div>
             <div class="row">
-              <p>Rewrite Key Notes</p>
+              <p>Mindmapping</p>
               <label>
-                <input type="checkbox" value="Rewrite Key Notes" />
+                <input type="checkbox" value="Mindmapping" />
                 <span></span>
               </label>
             </div>
@@ -310,6 +334,68 @@
       </section>
 
     <script>
+      function aiSelection(){
+        document.getElementById("notes-input").style.display = "block";
+        document.getElementById("aiSelectionPage").style.display = "none";
+        event.preventDefault();
+    }
+
+      function manualSelection(){    
+        document.getElementById("notes-input").style.display = "block";  
+        document.getElementById("aiSelectionPage").style.display = "none";
+        event.preventDefault();
+    }
+
+    document.addEventListener("DOMContentLoaded", function () {
+    const notesTextarea = document.getElementById("notes");
+    const charCounter = document.getElementById("charCounter");
+
+    notesTextarea.addEventListener("input", function () {
+      charCounter.textContent = `${notesTextarea.value.length}/4000 characters`;
+    });
+  });
+
+      function notesSubmission(){
+        document.getElementById("notes-input").style.display = "none";
+        document.getElementById("selectMethods").style.display = "block";
+        event.preventDefault();
+
+      }
+
+      document.getElementById("notes").addEventListener("input", function () {
+    localStorage.setItem("userNotes", this.value);
+});
+
+// Retrieve the notes when the page loads
+window.onload = function () {
+    const savedNotes = localStorage.getItem("userNotes");
+    if (savedNotes) {
+        document.getElementById("notes").value = savedNotes;
+    }
+};
+
+document.getElementById("saveNotes").addEventListener("click", function () {
+    const userNotes = document.getElementById("notes").value;
+
+    fetch("https://your-backend-endpoint.com/process-notes", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ notes: userNotes }),
+    })
+    .then(response => response.json())
+    .then(data => {
+        console.log("AI Response:", data);
+    })
+    .catch(error => {
+        console.error("Error:", error);
+    });
+});
+
+
+
+
       const form = document.getElementById("methodsForm");
       let skills = [];
       let schedule = [];
@@ -455,11 +541,11 @@
         "Add questions for self-quizzing.",
         "Review and quiz yourself on saved questions.",
       ]);
-          case "Rewrite Key Notes":
+          case "Mindmapping":
             return new studyMethod(25, [
-              "Rewrite key notes from memory.",
-              "Rewrite key notes with additional details.",
-              "Rewrite key notes and highlight important points.",
+              "Start by highlighting central points - labelling nodes with general terms & topics",
+              "Start branching off into subtopics",
+              "Fill in the definitions and explanations for all subtopics.",
             ]);
           case "Feynman Technique":
             return new studyMethod(40, [
@@ -583,9 +669,15 @@
   if (task.task.includes("flash cards")) {
     document.getElementById("flashcardSection").style.display = "block";
     document.getElementById("selfQuizzingSection").style.display = "none";
+    document.getElementById("mapSection").style.display = "none";
   } else if (task.task.includes("self-quizzing")) {
     document.getElementById("selfQuizzingSection").style.display = "block";
-
+    document.getElementById("flashcardSection").style.display = "none";
+    document.getElementById("flashcards").style.display = "none";
+    document.getElementById("mapSection").style.display = "none";
+  } else if (task.task.includes("mindmapping")) {
+    document.getElementById("mapSection").style.display = "block";
+    document.getElementById("selfQuizzingSection").style.display = "none";
     document.getElementById("flashcardSection").style.display = "none";
     document.getElementById("flashcards").style.display = "none";
   } else {
@@ -836,8 +928,6 @@ document.getElementById("createNewQuiz").addEventListener("click", () => {
     document.getElementById("recapSection").style.display = "none";
     document.getElementById("selfQuizzingSection").style.display = "block";
 });
-
-
 
     </script>
         <script src="scriptSignLogin.js"></script>
