@@ -598,7 +598,7 @@ input:checked ~ span::after {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 275%;
+  width: auto;
   height: auto;
   background-color: #627254; /* Or any other color that suits your design */
   padding: 20px;
@@ -1042,7 +1042,7 @@ input:checked ~ span::after {
 #selfQuizzingSection {
   display: none;
   color: #fff;
-  width: 230%;
+  width: auto;
   padding: 20px;
   border: 2px solid #000;
   border-radius: 15px;
@@ -1253,4 +1253,124 @@ input:checked ~ span::after {
 
 #feedback.incorrect {
   color: #f44336; /* Red for incorrect answer */
+}
+
+#mapSection {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #e0e0e0;
+}
+
+/* Container for the map */
+#mapContainer {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  position: relative;
+  cursor: grab;
+}
+
+/* Content inside the map */
+#mapContent {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 3000px;
+  height: 3000px;
+  background-color: #d4d4d4;
+  transition: transform 0.2s;
+}
+
+/* Example node styling */
+.node {
+  position: absolute;
+  background-color: #4a90e2;
+  color: white;
+  padding: 10px 15px;
+  border-radius: 5px;
+  cursor: pointer;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+}
+
+/* When dragging */
+#mapContainer.active {
+  cursor: grabbing;
+}
+
+/* AI Selection Page Styling */
+#aiSelectionPage {
+  width: auto;
+  height: auto;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.ai-container {
+  background: #627254;
+  padding-bottom: 75px;
+  border-radius: 15px;
+  text-align: center;
+  color: white;
+  max-width: 400px;
+}
+
+.ai-container h1 {
+  font-size: 28px;
+  margin-bottom: 15px;
+}
+
+.ai-container p {
+  font-size: 16px;
+  margin-bottom: 20px;
+}
+
+.ai-buttons {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+}
+
+.ai-buttons button {
+  background-color: white;
+  color: #000;
+  border: none;
+  padding: 10px 20px;
+  border-radius: 5px;
+  font-size: 16px;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.ai-buttons button:hover {
+  background-color: #c1dba8;
+  color: black;
+}
+
+textarea {
+  width: 100%;
+  height: 150px;
+  background-color: #fff;
+  color: #000;
+  border: none;
+  padding: 10px;
+  font-size: 16px;
+  border-radius: 5px;
+  resize: none;
+}
+.char-counter {
+  text-align: right;
+  margin-top: 5px;
+  font-size: 14px;
+}
+.flashcard-section {
+  margin-top: 20px;
+  padding: 10px;
+  background-color: #23235b;
+  border-radius: 5px;
+  text-align: center;
 }
