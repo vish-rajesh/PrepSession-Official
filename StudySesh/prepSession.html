@@ -147,9 +147,9 @@
              </label>
            </div>
            <div class="row">
-             <p>Speed Notes</p>
+             <p>Mindmapping</p>
              <label>
-               <input type="checkbox" value="Speed Notes" />
+               <input type="checkbox" value="Mindmapping" />
                <span></span>
              </label>
            </div>
@@ -275,7 +275,7 @@
 <!-- Self-Quizzing Section -->
 <section id="selfQuizzingSection" style="display: none" style="z-index: 1000; position: relative">
  <div id="create_question" style="position: relative">
-   <h2>Create Self-Quiz Question</h2>
+   <p> <b>Create Self-Quiz Question</b></p>
    <label for="quizQuestion">Question</label>
    <textarea id="quizQuestion" maxlength="100"></textarea>
    <label for="quizAnswer">Answer</label>
@@ -304,6 +304,16 @@
  </div>
 </section>
 
+<!-- Mindmapping Section -->
+<section id="mindMappingSection" style="display: none; z-index: 1000; position: relative">
+  <h2>MindMapping</h2>
+  <div id="mindMapContainer" 
+       style="border:1px solid #ccc; padding:10px; min-height:400px; position:relative; overflow:auto;">
+  </div>
+  <input type="text" id="nodeInput" placeholder="Enter node text" />
+  <button id="addNodeBtn">Add Node</button>
+  <button id="clearMapBtn">Clear Map</button>
+</section>
 
 <div id="recapSection" style="display: none;">
  <h2>Quiz Recap</h2>
@@ -537,17 +547,18 @@ const form = document.getElementById("methodsForm");
               "Create flash cards for subtopics under 'Moderate'",
               "Create flash cards for subtopics under 'Strong'",
             ]);
-            case "Self-Quizzing":
-      return new studyMethod(20, [
-        "Add questions for self-quizzing.",
-        "Review and quiz yourself on saved questions.",
-      ]);
-          case "Rewrite Key Notes":
-            return new studyMethod(25, [
-              "Rewrite key notes from memory.",
-              "Rewrite key notes with additional details.",
-              "Rewrite key notes and highlight important points.",
+          case "Self-Quizzing":
+            return new studyMethod(20, [
+              "Add questions for self-quizzing.",
+              "Review and quiz yourself on saved questions.",
             ]);
+            case "Mindmapping":      
+  return new studyMethod(30, [
+    "Mindmapping: Identify main topic and subtopics.",
+    "Mindmapping: Draw branches connecting ideas.",
+    "Mindmapping: Add examples or additional notes to each branch.",
+    "Mindmapping: Review and revise the mind map for clarity."
+  ]);
           case "Feynman Technique":
             return new studyMethod(40, [
               "Explain the topic in simple terms.",
@@ -566,34 +577,39 @@ const form = document.getElementById("methodsForm");
       }
 
       function createSchedule(totalStudyTime, totalBreakTime) {
-        let skillsObjects = skills.map(checkSelections);
-        let totalMethodTime = skillsObjects.reduce(
-          (acc, method) => acc + method.totalTime,
-          0
-        );
-        let schedule = [];
+  // Map selected skills to their detailed study methods
+  const skillsObjects = skills.map(checkSelections);
 
-        skillsObjects.forEach((method) => {
-          let methodTime = Math.floor(
-            (method.totalTime / totalMethodTime) * totalStudyTime
-          );
-          let timePerTask = Math.floor(methodTime / method.txt.length);
+  // Calculate total time weight
+  const totalMethodTime = skillsObjects.reduce((acc, method) => acc + method.totalTime, 0);
 
-          method.txt.forEach((task) => {
-            schedule.push({ task, time: timePerTask, method: method.txt });
-          });
-        });
+  // Build schedule array
+  const schedule = [];
 
-        if (totalBreakTime > 0) {
-          let breakInterval = Math.floor(schedule.length / 2);
-          for (let i = breakInterval; i < schedule.length; i += breakInterval) {
-            schedule.splice(i, 0, { task: "Break", time: totalBreakTime });
-          }
-        }
+  skillsObjects.forEach((method) => {
+    // Allocate proportion of total study time to this method
+    const methodTime = Math.floor((method.totalTime / totalMethodTime) * totalStudyTime);
 
-        // Display the schedule
-        displaySchedule(schedule);
-      }
+    // Divide methodTime among all tasks
+    const timePerTask = Math.max(Math.floor(methodTime / method.txt.length), 1); // minimum 1 minute per task
+
+    method.txt.forEach((task) => {
+      schedule.push({ task, time: timePerTask, method: method.txt });
+    });
+  });
+
+  // Insert breaks if needed
+  if (totalBreakTime > 0 && schedule.length > 1) {
+    const breakInterval = Math.max(Math.floor(schedule.length / 2), 1); // never zero
+    for (let i = breakInterval; i < schedule.length; i += breakInterval + 1) {
+      schedule.splice(i, 0, { task: "Break", time: totalBreakTime });
+    }
+  }
+
+  // Display the schedule
+  displaySchedule(schedule);
+}
+
 
 
 
@@ -667,21 +683,33 @@ const form = document.getElementById("methodsForm");
 
 
   // Toggle between flashcard and self-quizzing sections
-  if (task.task.includes("flash cards")) {
-    document.getElementById("flashcardSection").style.display = "block";
-    document.getElementById("selfQuizzingSection").style.display = "none";
-  } else if (task.task.includes("self-quizzing")) {
-    document.getElementById("selfQuizzingSection").style.display = "block";
-
-    document.getElementById("flashcardSection").style.display = "none";
-    document.getElementById("flashcards").style.display = "none";
-  } else {
-    document.getElementById("flashcardSection").style.display = "none";
-    document.getElementById("selfQuizzingSection").style.display = "none";
-  }
+  if (task.task.toLowerCase().includes("flash cards")) {
+  showSection("flashcardSection");
+} else if (task.task.toLowerCase().includes("self-quizzing")) {
+  showSection("selfQuizzingSection");
+} else if (task.task.toLowerCase().includes("mindmapping")) {
+  showSection("mindMappingSection");
+} else {
+  showSection(null); // hides all
+}
 
   startTaskTimer(index, task.time, schedule);
 }
+
+  function showSection(sectionId) {
+  const sections = [
+    "flashcardSection",
+    "selfQuizzingSection",
+    "mindMappingSection",
+    "flashcards"
+  ];
+
+  sections.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = (id === sectionId) ? "block" : "none";
+  });
+}
+
 
       function startTaskTimer(index, time, schedule) {
         if (!paused) {
@@ -926,6 +954,844 @@ document.getElementById("createNewQuiz").addEventListener("click", () => {
     document.getElementById("selfQuizzingSection").style.display = "block";
 });
 
+// Mind Mapping Variables
+let mindMapNodes = [];
+let selectedNode = null;
+let connections = [];
+let connectionMode = false;
+let connectionStart = null;
+let zoomLevel = 1;
+let panX = 0;
+let panY = 0;
+let isPanning = false;
+let panStartX = 0;
+let panStartY = 0;
+
+// Load saved mind map from localStorage
+window.addEventListener("load", () => {
+  const savedMap = JSON.parse(localStorage.getItem("mindMapNodes") || "[]");
+  const savedConnections = JSON.parse(localStorage.getItem("mindMapConnections") || "[]");
+  
+  if (savedMap.length > 0) {
+    savedMap.forEach(node => {
+      addMindMapNode(node.text, node.x, node.y, node.id, node.width, node.height, node.color || "#ffffff");
+    });
+  }
+  
+  connections = savedConnections;
+  redrawConnections();
+  
+  // Setup zoom and pan
+  setupZoomAndPan();
+  
+  // Create grid background
+  createGridBackground();
+});
+
+// Function to add a node
+function addMindMapNode(nodeText, x = null, y = null, nodeId = null, width = 120, height = 60, color = "#ffffff") {
+  if (!nodeText) return;
+
+  const container = document.getElementById("mindMapContainer");
+  const id = nodeId || Date.now();
+  
+  // Default position if not provided
+  if (x === null || y === null) {
+    x = Math.random() * (container.offsetWidth - 200) + 100;
+    y = Math.random() * (container.offsetHeight - 150) + 100;
+  }
+
+  const nodeData = { id, text: nodeText, x, y, width, height, color };
+  mindMapNodes.push(nodeData);
+  saveMindMap();
+
+  const nodeDiv = document.createElement("div");
+  nodeDiv.className = "mindmap-node";
+  nodeDiv.dataset.nodeId = id;
+
+  // Main content area
+  const contentDiv = document.createElement("div");
+  contentDiv.className = "node-content";
+  contentDiv.textContent = nodeText;
+
+  // Double click to edit (changed from contentEditable always on)
+  nodeDiv.addEventListener("dblclick", (e) => {
+    e.stopPropagation();
+    contentDiv.contentEditable = true;
+    contentDiv.focus();
+    
+    // Select all text
+    const range = document.createRange();
+    range.selectNodeContents(contentDiv);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+  });
+
+  // Update text on edit
+  contentDiv.addEventListener("blur", () => {
+    contentDiv.contentEditable = false;
+    const node = mindMapNodes.find(n => n.id === id);
+    if (node) {
+      node.text = contentDiv.textContent;
+      saveMindMap();
+    }
+  });
+
+  contentDiv.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey) {
+      e.preventDefault();
+      contentDiv.blur();
+    }
+  });
+
+  // Delete button (X)
+  const deleteBtn = document.createElement("div");
+  deleteBtn.className = "node-delete-btn";
+  deleteBtn.innerHTML = "✕";
+  deleteBtn.title = "Delete node";
+  deleteBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    deleteNode(id);
+  });
+
+  // Connection handle (circle at edge)
+  const connectionHandle = document.createElement("div");
+  connectionHandle.className = "connection-handle";
+  connectionHandle.title = "Drag to connect";
+  
+  let isConnecting = false;
+  let tempLine = null;
+
+  connectionHandle.addEventListener("mousedown", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    isConnecting = true;
+    connectionStart = id;
+    
+    // Create temporary line
+    const svg = container.querySelector("svg") || createSVG();
+    tempLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+    tempLine.setAttribute("stroke", "#f39c12");
+    tempLine.setAttribute("stroke-width", "3");
+    tempLine.setAttribute("stroke-dasharray", "5,5");
+    tempLine.setAttribute("class", "temp-line");
+    svg.appendChild(tempLine);
+    
+    const rect = nodeDiv.getBoundingClientRect();
+    const containerRect = container.getBoundingClientRect();
+    const startX = rect.left - containerRect.left + rect.width / 2;
+    const startY = rect.top - containerRect.top + rect.height / 2;
+    
+    tempLine.setAttribute("x1", startX);
+    tempLine.setAttribute("y1", startY);
+    
+    const moveHandler = (moveE) => {
+      if (isConnecting && tempLine) {
+        const x = moveE.clientX - containerRect.left;
+        const y = moveE.clientY - containerRect.top;
+        tempLine.setAttribute("x2", x);
+        tempLine.setAttribute("y2", y);
+      }
+    };
+    
+    const upHandler = (upE) => {
+      document.removeEventListener("mousemove", moveHandler);
+      document.removeEventListener("mouseup", upHandler);
+      
+      if (tempLine) tempLine.remove();
+      
+      if (isConnecting) {
+        // Check if dropped on another node
+        const dropTarget = document.elementFromPoint(upE.clientX, upE.clientY);
+        const targetNode = dropTarget?.closest(".mindmap-node");
+        
+        if (targetNode && targetNode.dataset.nodeId !== id.toString()) {
+          createConnection(id, parseInt(targetNode.dataset.nodeId));
+        }
+      }
+      
+      isConnecting = false;
+      connectionStart = null;
+    };
+    
+    document.addEventListener("mousemove", moveHandler);
+    document.addEventListener("mouseup", upHandler);
+  });
+
+  // Resize handles
+  const resizeHandle = document.createElement("div");
+  resizeHandle.className = "resize-handle";
+  resizeHandle.title = "Resize node";
+  
+  let isResizing = false;
+  resizeHandle.addEventListener("mousedown", (e) => {
+    e.stopPropagation();
+    e.preventDefault();
+    isResizing = true;
+    
+    const startX = e.clientX;
+    const startY = e.clientY;
+    const startWidth = nodeDiv.offsetWidth;
+    const startHeight = nodeDiv.offsetHeight;
+    
+    const resizeMove = (moveE) => {
+      if (!isResizing) return;
+      
+      const deltaX = moveE.clientX - startX;
+      const deltaY = moveE.clientY - startY;
+      
+      const newWidth = Math.max(80, startWidth + deltaX);
+      const newHeight = Math.max(40, startHeight + deltaY);
+      
+      nodeDiv.style.width = newWidth + "px";
+      nodeDiv.style.height = newHeight + "px";
+      
+      const node = mindMapNodes.find(n => n.id === id);
+      if (node) {
+        node.width = newWidth;
+        node.height = newHeight;
+      }
+      
+      redrawConnections();
+    };
+    
+    const resizeUp = () => {
+      isResizing = false;
+      document.removeEventListener("mousemove", resizeMove);
+      document.removeEventListener("mouseup", resizeUp);
+      saveMindMap();
+    };
+    
+    document.addEventListener("mousemove", resizeMove);
+    document.addEventListener("mouseup", resizeUp);
+  });
+
+  // Styling
+  Object.assign(nodeDiv.style, {
+    padding: "10px 15px",
+    border: "2px solid #4a90e2",
+    margin: "0",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: "8px",
+    backgroundColor: color,
+    cursor: "move",
+    position: "absolute",
+    left: x + "px",
+    top: y + "px",
+    boxShadow: "0 2px 5px rgba(0,0,0,0.2)",
+    userSelect: "none",
+    width: width + "px",
+    height: height + "px",
+    minWidth: "80px",
+    minHeight: "40px"
+  });
+
+  // Context menu (right-click)
+  nodeDiv.addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    showContextMenu(e, id, nodeDiv);
+  });
+
+  // Drag functionality - now works on entire node
+  let nodeDragState = { isDragging: false, startX: 0, startY: 0, nodeStartX: 0, nodeStartY: 0 };
+
+  nodeDiv.addEventListener("mousedown", (e) => {
+    if (e.button !== 0) return;
+    if (isResizing || isConnecting) return;
+    if (e.target.className === "node-delete-btn") return;
+    if (e.target.className === "connection-handle") return;
+    if (e.target.className === "resize-handle") return;
+    if (contentDiv.contentEditable === "true") return; // Don't drag while editing
+    
+    nodeDragState.isDragging = true;
+    nodeDragState.startX = e.clientX;
+    nodeDragState.startY = e.clientY;
+    nodeDragState.nodeStartX = nodeDiv.offsetLeft;
+    nodeDragState.nodeStartY = nodeDiv.offsetTop;
+    
+    nodeDiv.style.zIndex = "1000";
+    nodeDiv.style.cursor = "grabbing";
+    e.preventDefault();
+    e.stopPropagation();
+  });
+
+  const handleMouseMove = (e) => {
+    if (!nodeDragState.isDragging) return;
+    
+    const deltaX = e.clientX - nodeDragState.startX;
+    const deltaY = e.clientY - nodeDragState.startY;
+    
+    let newX = nodeDragState.nodeStartX + deltaX;
+    let newY = nodeDragState.nodeStartY + deltaY;
+
+    // Keep within bounds
+    const containerRect = container.getBoundingClientRect();
+    newX = Math.max(0, Math.min(newX, container.offsetWidth - nodeDiv.offsetWidth));
+    newY = Math.max(0, Math.min(newY, container.offsetHeight - nodeDiv.offsetHeight));
+
+    nodeDiv.style.left = newX + "px";
+    nodeDiv.style.top = newY + "px";
+
+    const node = mindMapNodes.find(n => n.id === id);
+    if (node) {
+      node.x = newX;
+      node.y = newY;
+    }
+
+    redrawConnections();
+  };
+
+  const handleMouseUp = () => {
+    if (nodeDragState.isDragging) {
+      nodeDragState.isDragging = false;
+      nodeDiv.style.zIndex = "1";
+      nodeDiv.style.cursor = "move";
+      saveMindMap();
+    }
+  };
+
+  document.addEventListener("mousemove", handleMouseMove);
+  document.addEventListener("mouseup", handleMouseUp);
+
+  nodeDiv.appendChild(deleteBtn);
+  nodeDiv.appendChild(contentDiv);
+  nodeDiv.appendChild(connectionHandle);
+  nodeDiv.appendChild(resizeHandle);
+  container.appendChild(nodeDiv);
+  
+  return nodeDiv;
+}
+
+// Context menu
+function showContextMenu(e, nodeId, nodeDiv) {
+  // Remove existing menu
+  const existing = document.querySelector(".node-context-menu");
+  if (existing) existing.remove();
+  
+  const menu = document.createElement("div");
+  menu.className = "node-context-menu";
+  menu.style.position = "fixed";
+  menu.style.left = e.clientX + "px";
+  menu.style.top = e.clientY + "px";
+  menu.style.backgroundColor = "#fff";
+  menu.style.border = "2px solid #4a90e2";
+  menu.style.borderRadius = "5px";
+  menu.style.padding = "5px 0";
+  menu.style.boxShadow = "0 4px 8px rgba(0,0,0,0.3)";
+  menu.style.zIndex = "10000";
+  menu.style.minWidth = "150px";
+  
+  const options = [
+    { text: "Add Sub-Node", action: () => addSubNode(nodeId) },
+    { text: "Change Color", action: () => changeNodeColor(nodeDiv) },
+    { text: "Delete Node", action: () => deleteNode(nodeId), color: "#e74c3c" }
+  ];
+  
+  options.forEach(opt => {
+    const item = document.createElement("div");
+    item.textContent = opt.text;
+    item.style.padding = "8px 15px";
+    item.style.cursor = "pointer";
+    item.style.color = opt.color || "#333";
+    item.style.fontSize = "14px";
+    
+    item.addEventListener("mouseenter", () => {
+      item.style.backgroundColor = "#f0f0f0";
+    });
+    
+    item.addEventListener("mouseleave", () => {
+      item.style.backgroundColor = "transparent";
+    });
+    
+    item.addEventListener("click", () => {
+      opt.action();
+      menu.remove();
+    });
+    
+    menu.appendChild(item);
+  });
+  
+  document.body.appendChild(menu);
+  
+  // Close menu on outside click
+  setTimeout(() => {
+    document.addEventListener("click", () => menu.remove(), { once: true });
+  }, 100);
+}
+
+// Add sub-node
+function addSubNode(parentId) {
+  const parentNode = mindMapNodes.find(n => n.id === parentId);
+  if (!parentNode) return;
+  
+  const newX = parentNode.x + 150;
+  const newY = parentNode.y + 80;
+  
+  const childNode = addMindMapNode("Sub-node", newX, newY);
+  if (childNode) {
+    const childId = parseInt(childNode.dataset.nodeId);
+    createConnection(parentId, childId);
+  }
+}
+
+// Change node color
+function changeNodeColor(nodeDiv) {
+  const colors = ["#ffffff", "#ffe6e6", "#e6f3ff", "#e6ffe6", "#fff3e6", "#f3e6ff"];
+  const currentBg = window.getComputedStyle(nodeDiv).backgroundColor;
+  
+  // Convert rgb to hex for comparison
+  const rgbToHex = (rgb) => {
+    const values = rgb.match(/\d+/g);
+    if (!values) return "#ffffff";
+    return "#" + values.slice(0, 3).map(x => {
+      const hex = parseInt(x).toString(16);
+      return hex.length === 1 ? "0" + hex : hex;
+    }).join("");
+  };
+  
+  const currentHex = rgbToHex(currentBg);
+  let currentIndex = colors.findIndex(c => c.toLowerCase() === currentHex.toLowerCase());
+  if (currentIndex === -1) currentIndex = 0;
+  
+  const nextIndex = (currentIndex + 1) % colors.length;
+  nodeDiv.style.backgroundColor = colors[nextIndex];
+  
+  // Save color to node data
+  const nodeId = parseInt(nodeDiv.dataset.nodeId);
+  const node = mindMapNodes.find(n => n.id === nodeId);
+  if (node) {
+    node.color = colors[nextIndex];
+    saveMindMap();
+  }
+}
+
+// Create connection
+function createConnection(fromId, toId) {
+  const exists = connections.some(
+    c => (c.from === fromId && c.to === toId) || (c.from === toId && c.to === fromId)
+  );
+  
+  if (!exists && fromId !== toId) {
+    connections.push({ from: fromId, to: toId });
+    saveMindMap();
+    redrawConnections();
+  }
+}
+
+// Delete node
+function deleteNode(nodeId) {
+  mindMapNodes = mindMapNodes.filter(n => n.id !== nodeId);
+  connections = connections.filter(c => c.from !== nodeId && c.to !== nodeId);
+  
+  const nodeDiv = document.querySelector(`[data-node-id="${nodeId}"]`);
+  if (nodeDiv) nodeDiv.remove();
+  
+  saveMindMap();
+  redrawConnections();
+}
+
+// Create or get SVG
+function createSVG() {
+  const container = document.getElementById("mindMapContainer");
+  let svg = container.querySelector("svg");
+  
+  if (!svg) {
+    svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.style.position = "absolute";
+    svg.style.top = "0";
+    svg.style.left = "0";
+    svg.style.width = "100%";
+    svg.style.height = "100%";
+    svg.style.pointerEvents = "none";
+    svg.style.zIndex = "0";
+    container.insertBefore(svg, container.firstChild);
+  }
+  
+  return svg;
+}
+
+// Redraw connections
+function redrawConnections() {
+  const container = document.getElementById("mindMapContainer");
+  let svg = container.querySelector("svg");
+  if (svg) svg.remove();
+  
+  if (connections.length === 0) return;
+
+  svg = createSVG();
+  svg.style.pointerEvents = "auto";
+
+  connections.forEach((conn, index) => {
+    const fromNode = document.querySelector(`[data-node-id="${conn.from}"]`);
+    const toNode = document.querySelector(`[data-node-id="${conn.to}"]`);
+    
+    if (fromNode && toNode) {
+      const fromX = fromNode.offsetLeft + fromNode.offsetWidth / 2;
+      const fromY = fromNode.offsetTop + fromNode.offsetHeight / 2;
+      const toX = toNode.offsetLeft + toNode.offsetWidth / 2;
+      const toY = toNode.offsetTop + toNode.offsetHeight / 2;
+
+      const midX = (fromX + toX) / 2;
+      const midY = (fromY + toY) / 2;
+      
+      const dx = toX - fromX;
+      const dy = toY - fromY;
+      const distance = Math.sqrt(dx * dx + dy * dy);
+      const curve = distance * 0.2;
+      
+      const controlX = midX - dy / distance * curve;
+      const controlY = midY + dx / distance * curve;
+
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      const pathData = `M ${fromX} ${fromY} Q ${controlX} ${controlY} ${toX} ${toY}`;
+      path.setAttribute("d", pathData);
+      path.setAttribute("stroke", "#4a90e2");
+      path.setAttribute("stroke-width", "3");
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke-linecap", "round");
+      path.style.cursor = "pointer";
+      path.style.pointerEvents = "stroke";
+      path.dataset.connectionIndex = index;
+
+      path.addEventListener("mouseenter", () => {
+        path.setAttribute("stroke", "#f39c12");
+        path.setAttribute("stroke-width", "4");
+      });
+
+      path.addEventListener("mouseleave", () => {
+        path.setAttribute("stroke", "#4a90e2");
+        path.setAttribute("stroke-width", "3");
+      });
+
+      path.addEventListener("click", (e) => {
+        e.stopPropagation();
+        if (confirm("Delete this connection?")) {
+          connections.splice(index, 1);
+          saveMindMap();
+          redrawConnections();
+        }
+      });
+
+      svg.appendChild(path);
+    }
+  });
+}
+
+// Save to localStorage
+function saveMindMap() {
+  localStorage.setItem("mindMapNodes", JSON.stringify(mindMapNodes));
+  localStorage.setItem("mindMapConnections", JSON.stringify(connections));
+}
+
+// Screenshot and download
+async function downloadMindMap() {
+  const container = document.getElementById("mindMapContainer");
+  
+  try {
+    // Use html2canvas library (needs to be included)
+    // For now, we'll create a simple canvas-based solution
+    
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    
+    canvas.width = container.offsetWidth;
+    canvas.height = container.offsetHeight;
+    
+    // White background
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // Draw connections
+    connections.forEach(conn => {
+      const fromNode = document.querySelector(`[data-node-id="${conn.from}"]`);
+      const toNode = document.querySelector(`[data-node-id="${conn.to}"]`);
+      
+      if (fromNode && toNode) {
+        const fromX = fromNode.offsetLeft + fromNode.offsetWidth / 2;
+        const fromY = fromNode.offsetTop + fromNode.offsetHeight / 2;
+        const toX = toNode.offsetLeft + toNode.offsetWidth / 2;
+        const toY = toNode.offsetTop + toNode.offsetHeight / 2;
+        
+        ctx.strokeStyle = "#4a90e2";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(fromX, fromY);
+        
+        const midX = (fromX + toX) / 2;
+        const midY = (fromY + toY) / 2;
+        const dx = toX - fromX;
+        const dy = toY - fromY;
+        const distance = Math.sqrt(dx * dx + dy * dy);
+        const curve = distance * 0.2;
+        const controlX = midX - dy / distance * curve;
+        const controlY = midY + dx / distance * curve;
+        
+        ctx.quadraticCurveTo(controlX, controlY, toX, toY);
+        ctx.stroke();
+      }
+    });
+    
+    // Draw nodes
+    mindMapNodes.forEach(node => {
+      const nodeDiv = document.querySelector(`[data-node-id="${node.id}"]`);
+      if (nodeDiv) {
+        ctx.fillStyle = nodeDiv.style.backgroundColor || "#ffffff";
+        ctx.strokeStyle = "#4a90e2";
+        ctx.lineWidth = 2;
+        
+        ctx.beginPath();
+        ctx.roundRect(node.x, node.y, node.width, node.height, 8);
+        ctx.fill();
+        ctx.stroke();
+        
+        ctx.fillStyle = "#000000";
+        ctx.font = "14px Arial";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        
+        const text = node.text;
+        ctx.fillText(text, node.x + node.width / 2, node.y + node.height / 2);
+      }
+    });
+    
+    // Download
+    canvas.toBlob(blob => {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `mindmap-${Date.now()}.png`;
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+    
+  } catch (error) {
+    alert("Screenshot feature requires modern browser. Try exporting manually.");
+  }
+}
+
+// Add new node from input
+document.getElementById("addNodeBtn").addEventListener("click", () => {
+  const input = document.getElementById("nodeInput");
+  const text = input.value.trim();
+  if (text) {
+    addMindMapNode(text);
+    input.value = "";
+  }
+});
+
+document.getElementById("nodeInput").addEventListener("keypress", (e) => {
+  if (e.key === "Enter") {
+    document.getElementById("addNodeBtn").click();
+  }
+});
+
+// Clear mindmap
+document.getElementById("clearMapBtn").addEventListener("click", () => {
+  if (confirm("Are you sure you want to clear the entire mind map?")) {
+    mindMapNodes = [];
+    connections = [];
+    localStorage.removeItem("mindMapNodes");
+    localStorage.removeItem("mindMapConnections");
+    document.getElementById("mindMapContainer").innerHTML = "";
+  }
+});
+
+// Create download button if it doesn't exist
+if (!document.getElementById("downloadMapBtn")) {
+  const downloadBtn = document.createElement("button");
+  downloadBtn.id = "downloadMapBtn";
+  downloadBtn.textContent = "Download Mindmap";
+  downloadBtn.addEventListener("click", downloadMindMap);
+  
+  // Insert after clearMapBtn
+  const clearBtn = document.getElementById("clearMapBtn");
+  if (clearBtn && clearBtn.parentNode) {
+    clearBtn.parentNode.insertBefore(downloadBtn, clearBtn.nextSibling);
+  }
+}
+
+// Setup zoom and pan functionality
+function setupZoomAndPan() {
+  const container = document.getElementById("mindMapContainer");
+  if (!container) return;
+  
+  // Create canvas wrapper for transform
+  let wrapper = container.querySelector(".mindmap-canvas");
+  if (!wrapper) {
+    wrapper = document.createElement("div");
+    wrapper.className = "mindmap-canvas";
+    wrapper.style.position = "absolute";
+    wrapper.style.top = "0";
+    wrapper.style.left = "0";
+    wrapper.style.width = "100%";
+    wrapper.style.height = "100%";
+    wrapper.style.transformOrigin = "0 0";
+    
+    // Move all children to wrapper
+    while (container.firstChild) {
+      wrapper.appendChild(container.firstChild);
+    }
+    container.appendChild(wrapper);
+  }
+  
+  // Zoom with mouse wheel
+  container.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    
+    const delta = e.deltaY > 0 ? 0.9 : 1.1;
+    const newZoom = Math.max(0.3, Math.min(3, zoomLevel * delta));
+    
+    // Get mouse position relative to container
+    const rect = container.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+    
+    // Adjust pan to zoom towards mouse
+    const scaleDiff = newZoom - zoomLevel;
+    panX -= (mouseX / zoomLevel) * scaleDiff;
+    panY -= (mouseY / zoomLevel) * scaleDiff;
+    
+    zoomLevel = newZoom;
+    updateTransform();
+    updateGridBackground();
+  });
+  
+  // Pan with middle mouse or space + drag
+  let isSpacePressed = false;
+  
+  document.addEventListener("keydown", (e) => {
+    if (e.code === "Space" && !e.repeat) {
+      isSpacePressed = true;
+      container.style.cursor = "grab";
+    }
+  });
+  
+  document.addEventListener("keyup", (e) => {
+    if (e.code === "Space") {
+      isSpacePressed = false;
+      if (!isPanning) {
+        container.style.cursor = "default";
+      }
+    }
+  });
+  
+  container.addEventListener("mousedown", (e) => {
+    if (e.button === 1 || (e.button === 0 && isSpacePressed)) { // Middle click or space + left click
+      e.preventDefault();
+      isPanning = true;
+      panStartX = e.clientX - panX;
+      panStartY = e.clientY - panY;
+      container.style.cursor = "grabbing";
+    }
+  });
+  
+  document.addEventListener("mousemove", (e) => {
+    if (isPanning) {
+      panX = e.clientX - panStartX;
+      panY = e.clientY - panStartY;
+      updateTransform();
+    }
+  });
+  
+  document.addEventListener("mouseup", (e) => {
+    if (isPanning && (e.button === 1 || e.button === 0)) {
+      isPanning = false;
+      container.style.cursor = isSpacePressed ? "grab" : "default";
+    }
+  });
+  
+  // Reset zoom with double-click on empty space
+  container.addEventListener("dblclick", (e) => {
+    if (e.target === container || e.target.className === "mindmap-canvas") {
+      zoomLevel = 1;
+      panX = 0;
+      panY = 0;
+      updateTransform();
+      updateGridBackground();
+    }
+  });
+}
+
+function updateTransform() {
+  const container = document.getElementById("mindMapContainer");
+  const wrapper = container?.querySelector(".mindmap-canvas");
+  if (wrapper) {
+    wrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
+  }
+}
+
+// Create grid background
+function createGridBackground() {
+  const container = document.getElementById("mindMapContainer");
+  if (!container) return;
+  
+  let canvas = container.querySelector(".grid-canvas");
+  if (!canvas) {
+    canvas = document.createElement("canvas");
+    canvas.className = "grid-canvas";
+    canvas.style.position = "absolute";
+    canvas.style.top = "0";
+    canvas.style.left = "0";
+    canvas.style.width = "100%";
+    canvas.style.height = "100%";
+    canvas.style.pointerEvents = "none";
+    canvas.style.zIndex = "-1";
+    container.insertBefore(canvas, container.firstChild);
+  }
+  
+  canvas.width = container.offsetWidth;
+  canvas.height = container.offsetHeight;
+  
+  updateGridBackground();
+}
+
+function updateGridBackground() {
+  const container = document.getElementById("mindMapContainer");
+  const canvas = container?.querySelector(".grid-canvas");
+  if (!canvas) return;
+  
+  const ctx = canvas.getContext("2d");
+  const width = canvas.width;
+  const height = canvas.height;
+  
+  // Clear canvas
+  ctx.clearRect(0, 0, width, height);
+  
+  // Calculate grid spacing based on zoom
+  const baseSpacing = 30;
+  const spacing = baseSpacing * zoomLevel;
+  
+  // Calculate offset based on pan
+  const offsetX = (panX % spacing + spacing) % spacing;
+  const offsetY = (panY % spacing + spacing) % spacing;
+  
+  // Draw dots
+  ctx.fillStyle = "rgba(200, 200, 200, 0.3)";
+  
+  for (let x = offsetX; x < width; x += spacing) {
+    for (let y = offsetY; y < height; y += spacing) {
+      ctx.beginPath();
+      ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+}
+
+// Resize observer to update grid on container resize
+if (typeof ResizeObserver !== "undefined") {
+  const container = document.getElementById("mindMapContainer");
+  if (container) {
+    const resizeObserver = new ResizeObserver(() => {
+      createGridBackground();
+    });
+    resizeObserver.observe(container);
+  }
+}
+
+
 
    </script>
        <script src="scriptSignLogin.js"></script>
@@ -938,6 +1804,7 @@ document.getElementById("createNewQuiz").addEventListener("click", () => {
    nomodule
    src="https://unpkg.com/ionicons@7.1.0/dist/ionicons/ionicons.js"
  ></script>
+ <script src="https://cdn.jsdelivr.net/npm/interactjs/dist/interact.min.js"></script>
  </body>
 </html>
 
