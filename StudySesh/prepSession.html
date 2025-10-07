@@ -960,12 +960,6 @@ let selectedNode = null;
 let connections = [];
 let connectionMode = false;
 let connectionStart = null;
-let zoomLevel = 1;
-let panX = 0;
-let panY = 0;
-let isPanning = false;
-let panStartX = 0;
-let panStartY = 0;
 
 // Load saved mind map from localStorage
 window.addEventListener("load", () => {
@@ -980,12 +974,6 @@ window.addEventListener("load", () => {
   
   connections = savedConnections;
   redrawConnections();
-  
-  // Setup zoom and pan
-  setupZoomAndPan();
-  
-  // Create grid background
-  createGridBackground();
 });
 
 // Function to add a node
@@ -1013,24 +1001,11 @@ function addMindMapNode(nodeText, x = null, y = null, nodeId = null, width = 120
   const contentDiv = document.createElement("div");
   contentDiv.className = "node-content";
   contentDiv.textContent = nodeText;
-
-  // Double click to edit (changed from contentEditable always on)
-  nodeDiv.addEventListener("dblclick", (e) => {
-    e.stopPropagation();
-    contentDiv.contentEditable = true;
-    contentDiv.focus();
-    
-    // Select all text
-    const range = document.createRange();
-    range.selectNodeContents(contentDiv);
-    const sel = window.getSelection();
-    sel.removeAllRanges();
-    sel.addRange(range);
-  });
+  contentDiv.contentEditable = true;
+  contentDiv.style.outline = "none";
 
   // Update text on edit
   contentDiv.addEventListener("blur", () => {
-    contentDiv.contentEditable = false;
     const node = mindMapNodes.find(n => n.id === id);
     if (node) {
       node.text = contentDiv.textContent;
@@ -1195,16 +1170,13 @@ function addMindMapNode(nodeText, x = null, y = null, nodeId = null, width = 120
     showContextMenu(e, id, nodeDiv);
   });
 
-  // Drag functionality - now works on entire node
+  // Drag functionality
   let nodeDragState = { isDragging: false, startX: 0, startY: 0, nodeStartX: 0, nodeStartY: 0 };
 
   nodeDiv.addEventListener("mousedown", (e) => {
     if (e.button !== 0) return;
-    if (isResizing || isConnecting) return;
+    if (e.target === contentDiv || isResizing || isConnecting) return;
     if (e.target.className === "node-delete-btn") return;
-    if (e.target.className === "connection-handle") return;
-    if (e.target.className === "resize-handle") return;
-    if (contentDiv.contentEditable === "true") return; // Don't drag while editing
     
     nodeDragState.isDragging = true;
     nodeDragState.startX = e.clientX;
@@ -1610,184 +1582,6 @@ if (!document.getElementById("downloadMapBtn")) {
   const clearBtn = document.getElementById("clearMapBtn");
   if (clearBtn && clearBtn.parentNode) {
     clearBtn.parentNode.insertBefore(downloadBtn, clearBtn.nextSibling);
-  }
-}
-
-// Setup zoom and pan functionality
-function setupZoomAndPan() {
-  const container = document.getElementById("mindMapContainer");
-  if (!container) return;
-  
-  // Create canvas wrapper for transform
-  let wrapper = container.querySelector(".mindmap-canvas");
-  if (!wrapper) {
-    wrapper = document.createElement("div");
-    wrapper.className = "mindmap-canvas";
-    wrapper.style.position = "absolute";
-    wrapper.style.top = "0";
-    wrapper.style.left = "0";
-    wrapper.style.width = "100%";
-    wrapper.style.height = "100%";
-    wrapper.style.transformOrigin = "0 0";
-    
-    // Move all children to wrapper
-    while (container.firstChild) {
-      wrapper.appendChild(container.firstChild);
-    }
-    container.appendChild(wrapper);
-  }
-  
-  // Zoom with mouse wheel
-  container.addEventListener("wheel", (e) => {
-    e.preventDefault();
-    
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    const newZoom = Math.max(0.3, Math.min(3, zoomLevel * delta));
-    
-    // Get mouse position relative to container
-    const rect = container.getBoundingClientRect();
-    const mouseX = e.clientX - rect.left;
-    const mouseY = e.clientY - rect.top;
-    
-    // Adjust pan to zoom towards mouse
-    const scaleDiff = newZoom - zoomLevel;
-    panX -= (mouseX / zoomLevel) * scaleDiff;
-    panY -= (mouseY / zoomLevel) * scaleDiff;
-    
-    zoomLevel = newZoom;
-    updateTransform();
-    updateGridBackground();
-  });
-  
-  // Pan with middle mouse or space + drag
-  let isSpacePressed = false;
-  
-  document.addEventListener("keydown", (e) => {
-    if (e.code === "Space" && !e.repeat) {
-      isSpacePressed = true;
-      container.style.cursor = "grab";
-    }
-  });
-  
-  document.addEventListener("keyup", (e) => {
-    if (e.code === "Space") {
-      isSpacePressed = false;
-      if (!isPanning) {
-        container.style.cursor = "default";
-      }
-    }
-  });
-  
-  container.addEventListener("mousedown", (e) => {
-    if (e.button === 1 || (e.button === 0 && isSpacePressed)) { // Middle click or space + left click
-      e.preventDefault();
-      isPanning = true;
-      panStartX = e.clientX - panX;
-      panStartY = e.clientY - panY;
-      container.style.cursor = "grabbing";
-    }
-  });
-  
-  document.addEventListener("mousemove", (e) => {
-    if (isPanning) {
-      panX = e.clientX - panStartX;
-      panY = e.clientY - panStartY;
-      updateTransform();
-    }
-  });
-  
-  document.addEventListener("mouseup", (e) => {
-    if (isPanning && (e.button === 1 || e.button === 0)) {
-      isPanning = false;
-      container.style.cursor = isSpacePressed ? "grab" : "default";
-    }
-  });
-  
-  // Reset zoom with double-click on empty space
-  container.addEventListener("dblclick", (e) => {
-    if (e.target === container || e.target.className === "mindmap-canvas") {
-      zoomLevel = 1;
-      panX = 0;
-      panY = 0;
-      updateTransform();
-      updateGridBackground();
-    }
-  });
-}
-
-function updateTransform() {
-  const container = document.getElementById("mindMapContainer");
-  const wrapper = container?.querySelector(".mindmap-canvas");
-  if (wrapper) {
-    wrapper.style.transform = `translate(${panX}px, ${panY}px) scale(${zoomLevel})`;
-  }
-}
-
-// Create grid background
-function createGridBackground() {
-  const container = document.getElementById("mindMapContainer");
-  if (!container) return;
-  
-  let canvas = container.querySelector(".grid-canvas");
-  if (!canvas) {
-    canvas = document.createElement("canvas");
-    canvas.className = "grid-canvas";
-    canvas.style.position = "absolute";
-    canvas.style.top = "0";
-    canvas.style.left = "0";
-    canvas.style.width = "100%";
-    canvas.style.height = "100%";
-    canvas.style.pointerEvents = "none";
-    canvas.style.zIndex = "-1";
-    container.insertBefore(canvas, container.firstChild);
-  }
-  
-  canvas.width = container.offsetWidth;
-  canvas.height = container.offsetHeight;
-  
-  updateGridBackground();
-}
-
-function updateGridBackground() {
-  const container = document.getElementById("mindMapContainer");
-  const canvas = container?.querySelector(".grid-canvas");
-  if (!canvas) return;
-  
-  const ctx = canvas.getContext("2d");
-  const width = canvas.width;
-  const height = canvas.height;
-  
-  // Clear canvas
-  ctx.clearRect(0, 0, width, height);
-  
-  // Calculate grid spacing based on zoom
-  const baseSpacing = 30;
-  const spacing = baseSpacing * zoomLevel;
-  
-  // Calculate offset based on pan
-  const offsetX = (panX % spacing + spacing) % spacing;
-  const offsetY = (panY % spacing + spacing) % spacing;
-  
-  // Draw dots
-  ctx.fillStyle = "rgba(200, 200, 200, 0.3)";
-  
-  for (let x = offsetX; x < width; x += spacing) {
-    for (let y = offsetY; y < height; y += spacing) {
-      ctx.beginPath();
-      ctx.arc(x, y, 1.5, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  }
-}
-
-// Resize observer to update grid on container resize
-if (typeof ResizeObserver !== "undefined") {
-  const container = document.getElementById("mindMapContainer");
-  if (container) {
-    const resizeObserver = new ResizeObserver(() => {
-      createGridBackground();
-    });
-    resizeObserver.observe(container);
   }
 }
 
