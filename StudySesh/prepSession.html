@@ -308,11 +308,13 @@
 <section id="mindMappingSection" style="display: none; z-index: 1000; position: relative">
   <h2>MindMapping</h2>
   <div id="mindMapContainer" 
-       style="border:1px solid #ccc; padding:10px; min-height:400px; position:relative; overflow:auto;">
+       style="border:1px solid #ccc; padding:10px; min-height:200px; position:relative; overflow:auto;">
   </div>
   <input type="text" id="nodeInput" placeholder="Enter node text" />
   <button id="addNodeBtn">Add Node</button>
   <button id="clearMapBtn">Clear Map</button>
+  <button id="downloadMapBtn">Download</button>
+  
 </section>
 
 <div id="recapSection" style="display: none;">
@@ -954,638 +956,913 @@ document.getElementById("createNewQuiz").addEventListener("click", () => {
     document.getElementById("selfQuizzingSection").style.display = "block";
 });
 
-// Mind Mapping Variables
 let mindMapNodes = [];
-let selectedNode = null;
-let connections = [];
-let connectionMode = false;
-let connectionStart = null;
+    let mindMapConnections = [];
+    let mindMapScale = 1;
+    let mindMapPanX = 0;
+    let mindMapPanY = 0;
+    let mindMapIsPanning = false;
 
-// Load saved mind map from localStorage
-window.addEventListener("load", () => {
-  const savedMap = JSON.parse(localStorage.getItem("mindMapNodes") || "[]");
-  const savedConnections = JSON.parse(localStorage.getItem("mindMapConnections") || "[]");
-  
-  if (savedMap.length > 0) {
-    savedMap.forEach(node => {
-      addMindMapNode(node.text, node.x, node.y, node.id, node.width, node.height, node.color || "#ffffff");
+    // Initialize on page load
+    window.addEventListener("load", () => {
+      const container = document.getElementById("mindMapContainer");
+      if (!container) return;
+      
+      // Setup container
+      container.style.position = "relative";
+      container.style.overflow = "hidden";
+      container.style.cursor = "grab";
+      container.style.background = "#f5f5f5";
+      
+      // Create canvas wrapper
+      const wrapper = document.createElement("div");
+      wrapper.id = "mindmap-wrapper";
+      wrapper.style.cssText = `
+        position: absolute;
+        width: 5000px;
+        height: 5000px;
+        left: -2000px;
+        top: -2000px;
+        transform-origin: 2000px 2000px;
+        background-image: radial-gradient(circle, #bbb 1.5px, transparent 1.5px);
+        background-size: 25px 25px;
+        background-position: 0 0;
+      `;
+      
+      // Create SVG
+      const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+      svg.id = "mindmap-svg";
+      svg.style.cssText = `
+        position: absolute;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        overflow: visible;
+      `;
+      
+      wrapper.appendChild(svg);
+      container.appendChild(wrapper);
+      
+      // Add zoom controls
+      addZoomControls();
+      
+      // Setup pan
+      setupPanning();
+      
+      // Load saved data
+      loadSavedMindMap();
     });
-  }
-  
-  connections = savedConnections;
-  redrawConnections();
-});
 
-// Function to add a node
-function addMindMapNode(nodeText, x = null, y = null, nodeId = null, width = 120, height = 60, color = "#ffffff") {
-  if (!nodeText) return;
-
-  const container = document.getElementById("mindMapContainer");
-  const id = nodeId || Date.now();
-  
-  // Default position if not provided
-  if (x === null || y === null) {
-    x = Math.random() * (container.offsetWidth - 200) + 100;
-    y = Math.random() * (container.offsetHeight - 150) + 100;
-  }
-
-  const nodeData = { id, text: nodeText, x, y, width, height, color };
-  mindMapNodes.push(nodeData);
-  saveMindMap();
-
-  const nodeDiv = document.createElement("div");
-  nodeDiv.className = "mindmap-node";
-  nodeDiv.dataset.nodeId = id;
-
-  // Main content area
-  const contentDiv = document.createElement("div");
-  contentDiv.className = "node-content";
-  contentDiv.textContent = nodeText;
-  contentDiv.contentEditable = true;
-  contentDiv.style.outline = "none";
-
-  // Update text on edit
-  contentDiv.addEventListener("blur", () => {
-    const node = mindMapNodes.find(n => n.id === id);
-    if (node) {
-      node.text = contentDiv.textContent;
-      saveMindMap();
-    }
-  });
-
-  contentDiv.addEventListener("keydown", (e) => {
-    if (e.key === "Enter" && !e.shiftKey) {
-      e.preventDefault();
-      contentDiv.blur();
-    }
-  });
-
-  // Delete button (X)
-  const deleteBtn = document.createElement("div");
-  deleteBtn.className = "node-delete-btn";
-  deleteBtn.innerHTML = "✕";
-  deleteBtn.title = "Delete node";
-  deleteBtn.addEventListener("click", (e) => {
-    e.stopPropagation();
-    deleteNode(id);
-  });
-
-  // Connection handle (circle at edge)
-  const connectionHandle = document.createElement("div");
-  connectionHandle.className = "connection-handle";
-  connectionHandle.title = "Drag to connect";
-  
-  let isConnecting = false;
-  let tempLine = null;
-
-  connectionHandle.addEventListener("mousedown", (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    isConnecting = true;
-    connectionStart = id;
-    
-    // Create temporary line
-    const svg = container.querySelector("svg") || createSVG();
-    tempLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
-    tempLine.setAttribute("stroke", "#f39c12");
-    tempLine.setAttribute("stroke-width", "3");
-    tempLine.setAttribute("stroke-dasharray", "5,5");
-    tempLine.setAttribute("class", "temp-line");
-    svg.appendChild(tempLine);
-    
-    const rect = nodeDiv.getBoundingClientRect();
-    const containerRect = container.getBoundingClientRect();
-    const startX = rect.left - containerRect.left + rect.width / 2;
-    const startY = rect.top - containerRect.top + rect.height / 2;
-    
-    tempLine.setAttribute("x1", startX);
-    tempLine.setAttribute("y1", startY);
-    
-    const moveHandler = (moveE) => {
-      if (isConnecting && tempLine) {
-        const x = moveE.clientX - containerRect.left;
-        const y = moveE.clientY - containerRect.top;
-        tempLine.setAttribute("x2", x);
-        tempLine.setAttribute("y2", y);
-      }
-    };
-    
-    const upHandler = (upE) => {
-      document.removeEventListener("mousemove", moveHandler);
-      document.removeEventListener("mouseup", upHandler);
+    function addZoomControls() {
+      const container = document.getElementById("mindMapContainer");
+      if (!container) return;
       
-      if (tempLine) tempLine.remove();
+      const controls = document.createElement("div");
+      controls.style.cssText = `
+        position: absolute;
+        bottom: 20px;
+        right: 20px;
+        background: white;
+        border-radius: 8px;
+        padding: 8px;
+        box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+        display: flex;
+        flex-direction: column;
+        gap: 5px;
+        z-index: 1000;
+      `;
       
-      if (isConnecting) {
-        // Check if dropped on another node
-        const dropTarget = document.elementFromPoint(upE.clientX, upE.clientY);
-        const targetNode = dropTarget?.closest(".mindmap-node");
+      const btnStyle = `
+        width: 35px;
+        height: 35px;
+        background: #4a90e2;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 18px;
+        font-weight: bold;
+      `;
+      
+      const zoomIn = document.createElement("button");
+      zoomIn.innerHTML = "+";
+      zoomIn.style.cssText = btnStyle;
+      zoomIn.onclick = () => zoomMindMap(1.2);
+      
+      const zoomDisplay = document.createElement("div");
+      zoomDisplay.id = "mindmap-zoom-level";
+      zoomDisplay.textContent = "100%";
+      zoomDisplay.style.cssText = `
+        text-align: center;
+        font-size: 11px;
+        font-weight: bold;
+        padding: 5px 0;
+      `;
+      
+      const zoomOut = document.createElement("button");
+      zoomOut.innerHTML = "−";
+      zoomOut.style.cssText = btnStyle;
+      zoomOut.onclick = () => zoomMindMap(0.8);
+      
+      const zoomReset = document.createElement("button");
+      zoomReset.innerHTML = "⊙";
+      zoomReset.style.cssText = btnStyle;
+      zoomReset.onclick = resetZoom;
+      
+      controls.appendChild(zoomIn);
+      controls.appendChild(zoomDisplay);
+      controls.appendChild(zoomOut);
+      controls.appendChild(zoomReset);
+      
+      container.appendChild(controls);
+    }
+
+    function setupPanning() {
+      const container = document.getElementById("mindMapContainer");
+      const wrapper = document.getElementById("mindmap-wrapper");
+      if (!container || !wrapper) return;
+      
+      let panStartX = 0, panStartY = 0;
+      
+      // Mouse wheel zoom
+      container.addEventListener("wheel", (e) => {
+        e.preventDefault();
         
-        if (targetNode && targetNode.dataset.nodeId !== id.toString()) {
-          createConnection(id, parseInt(targetNode.dataset.nodeId));
+        const delta = e.deltaY > 0 ? 0.95 : 1.05;
+        const rect = container.getBoundingClientRect();
+        const mouseX = e.clientX - rect.left;
+        const mouseY = e.clientY - rect.top;
+        
+        const oldScale = mindMapScale;
+        mindMapScale = Math.max(0.3, Math.min(3, mindMapScale * delta));
+        
+        const scaleRatio = mindMapScale / oldScale;
+        mindMapPanX = mouseX - (mouseX - mindMapPanX) * scaleRatio;
+        mindMapPanY = mouseY - (mouseY - mindMapPanY) * scaleRatio;
+        
+        updateTransform();
+      }, { passive: false });
+      
+      // Pan with drag
+      container.addEventListener("mousedown", (e) => {
+        if (e.target === container || e.target === wrapper || e.target.id === "mindmap-svg") {
+          mindMapIsPanning = true;
+          panStartX = e.clientX - mindMapPanX;
+          panStartY = e.clientY - mindMapPanY;
+          container.style.cursor = "grabbing";
+        }
+      });
+      
+      document.addEventListener("mousemove", (e) => {
+        if (mindMapIsPanning) {
+          mindMapPanX = e.clientX - panStartX;
+          mindMapPanY = e.clientY - panStartY;
+          updateTransform();
+        }
+      });
+      
+      document.addEventListener("mouseup", () => {
+        if (mindMapIsPanning) {
+          mindMapIsPanning = false;
+          const container = document.getElementById("mindMapContainer");
+          if (container) container.style.cursor = "grab";
+        }
+      });
+    }
+
+    function updateTransform() {
+      const wrapper = document.getElementById("mindmap-wrapper");
+      if (wrapper) {
+        wrapper.style.transform = `translate(${mindMapPanX}px, ${mindMapPanY}px) scale(${mindMapScale})`;
+        
+        // Update grid size with scale
+        const gridSize = 25;
+        wrapper.style.backgroundSize = `${gridSize}px ${gridSize}px`;
+        
+        // Update zoom display
+        const display = document.getElementById("mindmap-zoom-level");
+        if (display) {
+          display.textContent = Math.round(mindMapScale * 100) + "%";
         }
       }
-      
-      isConnecting = false;
-      connectionStart = null;
-    };
-    
-    document.addEventListener("mousemove", moveHandler);
-    document.addEventListener("mouseup", upHandler);
-  });
+    }
 
-  // Resize handles
-  const resizeHandle = document.createElement("div");
-  resizeHandle.className = "resize-handle";
-  resizeHandle.title = "Resize node";
-  
-  let isResizing = false;
-  resizeHandle.addEventListener("mousedown", (e) => {
-    e.stopPropagation();
-    e.preventDefault();
-    isResizing = true;
-    
-    const startX = e.clientX;
-    const startY = e.clientY;
-    const startWidth = nodeDiv.offsetWidth;
-    const startHeight = nodeDiv.offsetHeight;
-    
-    const resizeMove = (moveE) => {
-      if (!isResizing) return;
+    function zoomMindMap(factor) {
+      const container = document.getElementById("mindMapContainer");
+      const rect = container.getBoundingClientRect();
+      const centerX = rect.width / 2;
+      const centerY = rect.height / 2;
       
-      const deltaX = moveE.clientX - startX;
-      const deltaY = moveE.clientY - startY;
+      const oldScale = mindMapScale;
+      mindMapScale = Math.max(0.3, Math.min(3, mindMapScale * factor));
       
-      const newWidth = Math.max(80, startWidth + deltaX);
-      const newHeight = Math.max(40, startHeight + deltaY);
+      const scaleRatio = mindMapScale / oldScale;
+      mindMapPanX = centerX - (centerX - mindMapPanX) * scaleRatio;
+      mindMapPanY = centerY - (centerY - mindMapPanY) * scaleRatio;
       
-      nodeDiv.style.width = newWidth + "px";
-      nodeDiv.style.height = newHeight + "px";
+      updateTransform();
+    }
+
+    function resetZoom() {
+      mindMapScale = 1;
+      mindMapPanX = 0;
+      mindMapPanY = 0;
+      updateTransform();
+    }
+
+    function screenToCanvas(screenX, screenY) {
+      const container = document.getElementById("mindMapContainer");
+      const rect = container.getBoundingClientRect();
+      return {
+        x: (screenX - rect.left - mindMapPanX) / mindMapScale + 2000,
+        y: (screenY - rect.top - mindMapPanY) / mindMapScale + 2000
+      };
+    }
+
+    function addMindMapNode(text, x = null, y = null, nodeId = null, width = 120, height = 60, color = "#ffffff", fontSize = 14, fontColor = "#000000") {
+      if (!text) return null;
       
-      const node = mindMapNodes.find(n => n.id === id);
-      if (node) {
-        node.width = newWidth;
-        node.height = newHeight;
+      const wrapper = document.getElementById("mindmap-wrapper");
+      if (!wrapper) return null;
+      
+      const id = nodeId || Date.now();
+      
+      // Default position - center of visible viewport in canvas coordinates
+      if (x === null || y === null) {
+        const container = document.getElementById("mindMapContainer");
+        const rect = container.getBoundingClientRect();
+        
+        // Calculate center of viewport in canvas coordinates (accounting for 2000px offset)
+        const centerScreenX = rect.width / 2;
+        const centerScreenY = rect.height / 2;
+        
+        x = (centerScreenX - mindMapPanX) / mindMapScale + 2000;
+        y = (centerScreenY - mindMapPanY) / mindMapScale + 2000;
       }
       
-      redrawConnections();
-    };
-    
-    const resizeUp = () => {
-      isResizing = false;
-      document.removeEventListener("mousemove", resizeMove);
-      document.removeEventListener("mouseup", resizeUp);
-      saveMindMap();
-    };
-    
-    document.addEventListener("mousemove", resizeMove);
-    document.addEventListener("mouseup", resizeUp);
-  });
-
-  // Styling
-  Object.assign(nodeDiv.style, {
-    padding: "10px 15px",
-    border: "2px solid #4a90e2",
-    margin: "0",
-    display: "flex",
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: "8px",
-    backgroundColor: color,
-    cursor: "move",
-    position: "absolute",
-    left: x + "px",
-    top: y + "px",
-    boxShadow: "0 2px 5px rgba(0,0,0,0.2)",
-    userSelect: "none",
-    width: width + "px",
-    height: height + "px",
-    minWidth: "80px",
-    minHeight: "40px"
-  });
-
-  // Context menu (right-click)
-  nodeDiv.addEventListener("contextmenu", (e) => {
-    e.preventDefault();
-    showContextMenu(e, id, nodeDiv);
-  });
-
-  // Drag functionality
-  let nodeDragState = { isDragging: false, startX: 0, startY: 0, nodeStartX: 0, nodeStartY: 0 };
-
-  nodeDiv.addEventListener("mousedown", (e) => {
-    if (e.button !== 0) return;
-    if (e.target === contentDiv || isResizing || isConnecting) return;
-    if (e.target.className === "node-delete-btn") return;
-    
-    nodeDragState.isDragging = true;
-    nodeDragState.startX = e.clientX;
-    nodeDragState.startY = e.clientY;
-    nodeDragState.nodeStartX = nodeDiv.offsetLeft;
-    nodeDragState.nodeStartY = nodeDiv.offsetTop;
-    
-    nodeDiv.style.zIndex = "1000";
-    nodeDiv.style.cursor = "grabbing";
-    e.preventDefault();
-    e.stopPropagation();
-  });
-
-  const handleMouseMove = (e) => {
-    if (!nodeDragState.isDragging) return;
-    
-    const deltaX = e.clientX - nodeDragState.startX;
-    const deltaY = e.clientY - nodeDragState.startY;
-    
-    let newX = nodeDragState.nodeStartX + deltaX;
-    let newY = nodeDragState.nodeStartY + deltaY;
-
-    // Keep within bounds
-    const containerRect = container.getBoundingClientRect();
-    newX = Math.max(0, Math.min(newX, container.offsetWidth - nodeDiv.offsetWidth));
-    newY = Math.max(0, Math.min(newY, container.offsetHeight - nodeDiv.offsetHeight));
-
-    nodeDiv.style.left = newX + "px";
-    nodeDiv.style.top = newY + "px";
-
-    const node = mindMapNodes.find(n => n.id === id);
-    if (node) {
-      node.x = newX;
-      node.y = newY;
-    }
-
-    redrawConnections();
-  };
-
-  const handleMouseUp = () => {
-    if (nodeDragState.isDragging) {
-      nodeDragState.isDragging = false;
-      nodeDiv.style.zIndex = "1";
-      nodeDiv.style.cursor = "move";
-      saveMindMap();
-    }
-  };
-
-  document.addEventListener("mousemove", handleMouseMove);
-  document.addEventListener("mouseup", handleMouseUp);
-
-  nodeDiv.appendChild(deleteBtn);
-  nodeDiv.appendChild(contentDiv);
-  nodeDiv.appendChild(connectionHandle);
-  nodeDiv.appendChild(resizeHandle);
-  container.appendChild(nodeDiv);
-  
-  return nodeDiv;
-}
-
-// Context menu
-function showContextMenu(e, nodeId, nodeDiv) {
-  // Remove existing menu
-  const existing = document.querySelector(".node-context-menu");
-  if (existing) existing.remove();
-  
-  const menu = document.createElement("div");
-  menu.className = "node-context-menu";
-  menu.style.position = "fixed";
-  menu.style.left = e.clientX + "px";
-  menu.style.top = e.clientY + "px";
-  menu.style.backgroundColor = "#fff";
-  menu.style.border = "2px solid #4a90e2";
-  menu.style.borderRadius = "5px";
-  menu.style.padding = "5px 0";
-  menu.style.boxShadow = "0 4px 8px rgba(0,0,0,0.3)";
-  menu.style.zIndex = "10000";
-  menu.style.minWidth = "150px";
-  
-  const options = [
-    { text: "Add Sub-Node", action: () => addSubNode(nodeId) },
-    { text: "Change Color", action: () => changeNodeColor(nodeDiv) },
-    { text: "Delete Node", action: () => deleteNode(nodeId), color: "#e74c3c" }
-  ];
-  
-  options.forEach(opt => {
-    const item = document.createElement("div");
-    item.textContent = opt.text;
-    item.style.padding = "8px 15px";
-    item.style.cursor = "pointer";
-    item.style.color = opt.color || "#333";
-    item.style.fontSize = "14px";
-    
-    item.addEventListener("mouseenter", () => {
-      item.style.backgroundColor = "#f0f0f0";
-    });
-    
-    item.addEventListener("mouseleave", () => {
-      item.style.backgroundColor = "transparent";
-    });
-    
-    item.addEventListener("click", () => {
-      opt.action();
-      menu.remove();
-    });
-    
-    menu.appendChild(item);
-  });
-  
-  document.body.appendChild(menu);
-  
-  // Close menu on outside click
-  setTimeout(() => {
-    document.addEventListener("click", () => menu.remove(), { once: true });
-  }, 100);
-}
-
-// Add sub-node
-function addSubNode(parentId) {
-  const parentNode = mindMapNodes.find(n => n.id === parentId);
-  if (!parentNode) return;
-  
-  const newX = parentNode.x + 150;
-  const newY = parentNode.y + 80;
-  
-  const childNode = addMindMapNode("Sub-node", newX, newY);
-  if (childNode) {
-    const childId = parseInt(childNode.dataset.nodeId);
-    createConnection(parentId, childId);
-  }
-}
-
-// Change node color
-function changeNodeColor(nodeDiv) {
-  const colors = ["#ffffff", "#ffe6e6", "#e6f3ff", "#e6ffe6", "#fff3e6", "#f3e6ff"];
-  const currentBg = window.getComputedStyle(nodeDiv).backgroundColor;
-  
-  // Convert rgb to hex for comparison
-  const rgbToHex = (rgb) => {
-    const values = rgb.match(/\d+/g);
-    if (!values) return "#ffffff";
-    return "#" + values.slice(0, 3).map(x => {
-      const hex = parseInt(x).toString(16);
-      return hex.length === 1 ? "0" + hex : hex;
-    }).join("");
-  };
-  
-  const currentHex = rgbToHex(currentBg);
-  let currentIndex = colors.findIndex(c => c.toLowerCase() === currentHex.toLowerCase());
-  if (currentIndex === -1) currentIndex = 0;
-  
-  const nextIndex = (currentIndex + 1) % colors.length;
-  nodeDiv.style.backgroundColor = colors[nextIndex];
-  
-  // Save color to node data
-  const nodeId = parseInt(nodeDiv.dataset.nodeId);
-  const node = mindMapNodes.find(n => n.id === nodeId);
-  if (node) {
-    node.color = colors[nextIndex];
-    saveMindMap();
-  }
-}
-
-// Create connection
-function createConnection(fromId, toId) {
-  const exists = connections.some(
-    c => (c.from === fromId && c.to === toId) || (c.from === toId && c.to === fromId)
-  );
-  
-  if (!exists && fromId !== toId) {
-    connections.push({ from: fromId, to: toId });
-    saveMindMap();
-    redrawConnections();
-  }
-}
-
-// Delete node
-function deleteNode(nodeId) {
-  mindMapNodes = mindMapNodes.filter(n => n.id !== nodeId);
-  connections = connections.filter(c => c.from !== nodeId && c.to !== nodeId);
-  
-  const nodeDiv = document.querySelector(`[data-node-id="${nodeId}"]`);
-  if (nodeDiv) nodeDiv.remove();
-  
-  saveMindMap();
-  redrawConnections();
-}
-
-// Create or get SVG
-function createSVG() {
-  const container = document.getElementById("mindMapContainer");
-  let svg = container.querySelector("svg");
-  
-  if (!svg) {
-    svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
-    svg.style.position = "absolute";
-    svg.style.top = "0";
-    svg.style.left = "0";
-    svg.style.width = "100%";
-    svg.style.height = "100%";
-    svg.style.pointerEvents = "none";
-    svg.style.zIndex = "0";
-    container.insertBefore(svg, container.firstChild);
-  }
-  
-  return svg;
-}
-
-// Redraw connections
-function redrawConnections() {
-  const container = document.getElementById("mindMapContainer");
-  let svg = container.querySelector("svg");
-  if (svg) svg.remove();
-  
-  if (connections.length === 0) return;
-
-  svg = createSVG();
-  svg.style.pointerEvents = "auto";
-
-  connections.forEach((conn, index) => {
-    const fromNode = document.querySelector(`[data-node-id="${conn.from}"]`);
-    const toNode = document.querySelector(`[data-node-id="${conn.to}"]`);
-    
-    if (fromNode && toNode) {
-      const fromX = fromNode.offsetLeft + fromNode.offsetWidth / 2;
-      const fromY = fromNode.offsetTop + fromNode.offsetHeight / 2;
-      const toX = toNode.offsetLeft + toNode.offsetWidth / 2;
-      const toY = toNode.offsetTop + toNode.offsetHeight / 2;
-
-      const midX = (fromX + toX) / 2;
-      const midY = (fromY + toY) / 2;
+      const nodeData = { id, text, x, y, width, height, color, fontSize, fontColor };
+      mindMapNodes.push(nodeData);
       
-      const dx = toX - fromX;
-      const dy = toY - fromY;
-      const distance = Math.sqrt(dx * dx + dy * dy);
-      const curve = distance * 0.2;
+      // Create node
+      const node = document.createElement("div");
+      node.className = "mindmap-node";
+      node.dataset.nodeId = id;
+      node.style.cssText = `
+        position: absolute;
+        left: ${x}px;
+        top: ${y}px;
+        width: ${width}px;
+        height: ${height}px;
+        background: ${color};
+        border: 2px solid #4a90e2;
+        border-radius: 8px;
+        padding: 12px;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        cursor: move;
+        user-select: none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10;
+      `;
       
-      const controlX = midX - dy / distance * curve;
-      const controlY = midY + dx / distance * curve;
-
-      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-      const pathData = `M ${fromX} ${fromY} Q ${controlX} ${controlY} ${toX} ${toY}`;
-      path.setAttribute("d", pathData);
-      path.setAttribute("stroke", "#4a90e2");
-      path.setAttribute("stroke-width", "3");
-      path.setAttribute("fill", "none");
-      path.setAttribute("stroke-linecap", "round");
-      path.style.cursor = "pointer";
-      path.style.pointerEvents = "stroke";
-      path.dataset.connectionIndex = index;
-
-      path.addEventListener("mouseenter", () => {
-        path.setAttribute("stroke", "#f39c12");
-        path.setAttribute("stroke-width", "4");
-      });
-
-      path.addEventListener("mouseleave", () => {
-        path.setAttribute("stroke", "#4a90e2");
-        path.setAttribute("stroke-width", "3");
-      });
-
-      path.addEventListener("click", (e) => {
+      // Content
+      const content = document.createElement("div");
+      content.textContent = text;
+      content.style.cssText = `
+        width: 100%;
+        text-align: center;
+        word-wrap: break-word;
+        overflow: hidden;
+        font-size: ${fontSize}px;
+        color: ${fontColor};
+        line-height: 1.2;
+      `;
+      
+      // Delete button
+      const deleteBtn = document.createElement("div");
+      deleteBtn.innerHTML = "✕";
+      deleteBtn.className = "node-delete-btn";
+      deleteBtn.style.cssText = `
+        position: absolute;
+        top: -10px;
+        right: -10px;
+        width: 20px;
+        height: 20px;
+        background: #e74c3c;
+        color: white;
+        border: 2px solid white;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        font-size: 14px;
+        font-weight: bold;
+      `;
+      deleteBtn.onclick = (e) => {
         e.stopPropagation();
-        if (confirm("Delete this connection?")) {
-          connections.splice(index, 1);
-          saveMindMap();
+        deleteNode(id);
+      };
+      
+      // Connection handle
+      const connector = document.createElement("div");
+      connector.className = "connection-handle";
+      connector.style.cssText = `
+        position: absolute;
+        right: -10px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 18px;
+        height: 18px;
+        background: #4a90e2;
+        border: 2px solid white;
+        border-radius: 50%;
+        cursor: crosshair;
+      `;
+      
+      // Resize handle
+      const resizer = document.createElement("div");
+      resizer.className = "resize-handle";
+      resizer.style.cssText = `
+        position: absolute;
+        bottom: -8px;
+        right: -8px;
+        width: 14px;
+        height: 14px;
+        background: #4a90e2;
+        border: 2px solid white;
+        border-radius: 2px;
+        cursor: nwse-resize;
+      `;
+      
+      // Double-click to edit
+      node.ondblclick = (e) => {
+        e.stopPropagation();
+        showNodeEditMenu(nodeData, content, node);
+      };
+      
+      // Drag
+      let isDragging = false, dragOffsetX, dragOffsetY;
+      
+      node.onmousedown = (e) => {
+        if (e.target.className === "node-delete-btn") return;
+        if (e.target.className === "connection-handle") return;
+        if (e.target.className === "resize-handle") return;
+        
+        isDragging = true;
+        const pos = screenToCanvas(e.clientX, e.clientY);
+        dragOffsetX = pos.x - nodeData.x;
+        dragOffsetY = pos.y - nodeData.y;
+        node.style.zIndex = "100";
+        e.stopPropagation();
+      };
+      
+      const moveHandler = (e) => {
+        if (isDragging) {
+          const pos = screenToCanvas(e.clientX, e.clientY);
+          nodeData.x = pos.x - dragOffsetX;
+          nodeData.y = pos.y - dragOffsetY;
+          node.style.left = nodeData.x + "px";
+          node.style.top = nodeData.y + "px";
           redrawConnections();
         }
-      });
-
-      svg.appendChild(path);
-    }
-  });
-}
-
-// Save to localStorage
-function saveMindMap() {
-  localStorage.setItem("mindMapNodes", JSON.stringify(mindMapNodes));
-  localStorage.setItem("mindMapConnections", JSON.stringify(connections));
-}
-
-// Screenshot and download
-async function downloadMindMap() {
-  const container = document.getElementById("mindMapContainer");
-  
-  try {
-    // Use html2canvas library (needs to be included)
-    // For now, we'll create a simple canvas-based solution
-    
-    const canvas = document.createElement("canvas");
-    const ctx = canvas.getContext("2d");
-    
-    canvas.width = container.offsetWidth;
-    canvas.height = container.offsetHeight;
-    
-    // White background
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, canvas.width, canvas.height);
-    
-    // Draw connections
-    connections.forEach(conn => {
-      const fromNode = document.querySelector(`[data-node-id="${conn.from}"]`);
-      const toNode = document.querySelector(`[data-node-id="${conn.to}"]`);
+      };
       
-      if (fromNode && toNode) {
-        const fromX = fromNode.offsetLeft + fromNode.offsetWidth / 2;
-        const fromY = fromNode.offsetTop + fromNode.offsetHeight / 2;
-        const toX = toNode.offsetLeft + toNode.offsetWidth / 2;
-        const toY = toNode.offsetTop + toNode.offsetHeight / 2;
+      const upHandler = () => {
+        if (isDragging) {
+          isDragging = false;
+          node.style.zIndex = "10";
+          saveMindMap();
+        }
+      };
+      
+      document.addEventListener("mousemove", moveHandler);
+      document.addEventListener("mouseup", upHandler);
+      
+      // Connect
+      let isConnecting = false, tempLine = null;
+      
+      connector.onmousedown = (e) => {
+        e.stopPropagation();
+        isConnecting = true;
         
-        ctx.strokeStyle = "#4a90e2";
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.moveTo(fromX, fromY);
+        const svg = document.getElementById("mindmap-svg");
+        tempLine = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        tempLine.setAttribute("stroke", "#f39c12");
+        tempLine.setAttribute("stroke-width", "3");
+        tempLine.setAttribute("stroke-dasharray", "5,5");
+        svg.appendChild(tempLine);
         
-        const midX = (fromX + toX) / 2;
-        const midY = (fromY + toY) / 2;
-        const dx = toX - fromX;
-        const dy = toY - fromY;
-        const distance = Math.sqrt(dx * dx + dy * dy);
-        const curve = distance * 0.2;
-        const controlX = midX - dy / distance * curve;
-        const controlY = midY + dx / distance * curve;
+        const startX = nodeData.x + nodeData.width / 2;
+        const startY = nodeData.y + nodeData.height / 2;
+        tempLine.setAttribute("x1", startX);
+        tempLine.setAttribute("y1", startY);
         
-        ctx.quadraticCurveTo(controlX, controlY, toX, toY);
-        ctx.stroke();
+        const connectMove = (moveE) => {
+          if (tempLine) {
+            const pos = screenToCanvas(moveE.clientX, moveE.clientY);
+            tempLine.setAttribute("x2", pos.x);
+            tempLine.setAttribute("y2", pos.y);
+          }
+        };
+        
+        const connectUp = (upE) => {
+          document.removeEventListener("mousemove", connectMove);
+          document.removeEventListener("mouseup", connectUp);
+          
+          if (tempLine) tempLine.remove();
+          
+          if (isConnecting) {
+            const target = upE.target.closest(".mindmap-node");
+            if (target && target !== node) {
+              const targetId = parseInt(target.dataset.nodeId);
+              createConnection(id, targetId);
+            }
+          }
+          isConnecting = false;
+        };
+        
+        document.addEventListener("mousemove", connectMove);
+        document.addEventListener("mouseup", connectUp);
+      };
+      
+      // Resize
+      let isResizing = false;
+      
+      resizer.onmousedown = (e) => {
+        e.stopPropagation();
+        isResizing = true;
+        
+        const startX = e.clientX;
+        const startY = e.clientY;
+        const startWidth = nodeData.width;
+        const startHeight = nodeData.height;
+        const startFontSize = nodeData.fontSize || 14;
+        
+        const resizeMove = (moveE) => {
+          if (!isResizing) return;
+          
+          const deltaX = (moveE.clientX - startX) / mindMapScale;
+          const deltaY = (moveE.clientY - startY) / mindMapScale;
+          
+          nodeData.width = Math.max(80, startWidth + deltaX);
+          nodeData.height = Math.max(40, startHeight + deltaY);
+          
+          // Scale font size proportionally with width
+          const scaleFactor = nodeData.width / startWidth;
+          nodeData.fontSize = Math.max(8, Math.min(48, Math.round(startFontSize * scaleFactor)));
+          
+          node.style.width = nodeData.width + "px";
+          node.style.height = nodeData.height + "px";
+          content.style.fontSize = nodeData.fontSize + "px";
+          
+          redrawConnections();
+        };
+        
+        const resizeUp = () => {
+          if (isResizing) {
+            isResizing = false;
+            document.removeEventListener("mousemove", resizeMove);
+            document.removeEventListener("mouseup", resizeUp);
+            saveMindMap();
+          }
+        };
+        
+        document.addEventListener("mousemove", resizeMove);
+        document.addEventListener("mouseup", resizeUp);
+      };
+      
+      // Context menu
+      node.oncontextmenu = (e) => {
+        e.preventDefault();
+        showContextMenu(e, nodeData, node);
+      };
+      
+      node.appendChild(deleteBtn);
+      node.appendChild(content);
+      node.appendChild(connector);
+      node.appendChild(resizer);
+      wrapper.appendChild(node);
+      
+      saveMindMap();
+      return node;
+    }
+
+    function showNodeEditMenu(nodeData, contentEl, nodeEl) {
+      const existing = document.querySelector(".node-edit-menu");
+      if (existing) existing.remove();
+      
+      const menu = document.createElement("div");
+      menu.className = "node-edit-menu";
+      menu.style.cssText = `
+        position: fixed;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        background: white;
+        border: 2px solid #4a90e2;
+        border-radius: 10px;
+        padding: 20px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 10000;
+        min-width: 300px;
+      `;
+      
+      const title = document.createElement("h3");
+      title.textContent = "Edit Node";
+      title.style.cssText = "margin: 0 0 15px 0; color: #333;";
+      
+      // Text input
+      const textLabel = document.createElement("label");
+      textLabel.textContent = "Text:";
+      textLabel.style.cssText = "display: block; margin-bottom: 5px; color: #333; font-weight: bold;";
+      
+      const textInput = document.createElement("textarea");
+      textInput.value = nodeData.text;
+      textInput.style.cssText = `
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 15px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+        min-height: 60px;
+        box-sizing: border-box;
+      `;
+      
+      // Font size
+      const fontLabel = document.createElement("label");
+      fontLabel.textContent = "Font Size:";
+      fontLabel.style.cssText = "display: block; margin-bottom: 5px; color: #333; font-weight: bold;";
+      
+      const fontInput = document.createElement("input");
+      fontInput.type = "number";
+      fontInput.value = nodeData.fontSize || 14;
+      fontInput.min = "8";
+      fontInput.max = "48";
+      fontInput.style.cssText = `
+        width: 100%;
+        padding: 8px;
+        margin-bottom: 15px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        font-size: 14px;
+        box-sizing: border-box;
+      `;
+      
+      // Font color
+      const colorLabel = document.createElement("label");
+      colorLabel.textContent = "Font Color:";
+      colorLabel.style.cssText = "display: block; margin-bottom: 5px; color: #333; font-weight: bold;";
+      
+      const colorInput = document.createElement("input");
+      colorInput.type = "color";
+      colorInput.value = nodeData.fontColor || "#000000";
+      colorInput.style.cssText = `
+        width: 100%;
+        height: 40px;
+        margin-bottom: 15px;
+        border: 1px solid #ddd;
+        border-radius: 5px;
+        cursor: pointer;
+        box-sizing: border-box;
+      `;
+      
+      // Buttons
+      const buttonContainer = document.createElement("div");
+      buttonContainer.style.cssText = "display: flex; gap: 10px; justify-content: flex-end;";
+      
+      const saveBtn = document.createElement("button");
+      saveBtn.textContent = "Save";
+      saveBtn.style.cssText = `
+        padding: 8px 20px;
+        background-color: #4a90e2;
+        color: white;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+      `;
+      saveBtn.onclick = () => {
+        nodeData.text = textInput.value;
+        nodeData.fontSize = parseInt(fontInput.value);
+        nodeData.fontColor = colorInput.value;
+        
+        contentEl.textContent = nodeData.text;
+        contentEl.style.fontSize = nodeData.fontSize + "px";
+        contentEl.style.color = nodeData.fontColor;
+        
+        saveMindMap();
+        menu.remove();
+      };
+      
+      const cancelBtn = document.createElement("button");
+      cancelBtn.textContent = "Cancel";
+      cancelBtn.style.cssText = `
+        padding: 8px 20px;
+        background-color: #ccc;
+        color: #333;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 14px;
+      `;
+      cancelBtn.onclick = () => menu.remove();
+      
+      buttonContainer.appendChild(cancelBtn);
+      buttonContainer.appendChild(saveBtn);
+      
+      menu.appendChild(title);
+      menu.appendChild(textLabel);
+      menu.appendChild(textInput);
+      menu.appendChild(fontLabel);
+      menu.appendChild(fontInput);
+      menu.appendChild(colorLabel);
+      menu.appendChild(colorInput);
+      menu.appendChild(buttonContainer);
+      
+      document.body.appendChild(menu);
+      textInput.focus();
+    }
+
+    function showContextMenu(e, nodeData, nodeEl) {
+      const existing = document.querySelector(".context-menu");
+      if (existing) existing.remove();
+      
+      const menu = document.createElement("div");
+      menu.className = "context-menu";
+      menu.style.cssText = `
+        position: fixed;
+        left: ${e.clientX}px;
+        top: ${e.clientY}px;
+        background: white;
+        border: 2px solid #4a90e2;
+        border-radius: 5px;
+        padding: 5px 0;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        z-index: 10000;
+      `;
+      
+      const options = [
+        { text: "Add Child", action: () => addChildNode(nodeData) },
+        { text: "Change Color", action: () => changeColor(nodeData, nodeEl) },
+        { text: "Delete", action: () => deleteNode(nodeData.id), color: "#e74c3c" }
+      ];
+      
+      options.forEach(opt => {
+        const item = document.createElement("div");
+        item.textContent = opt.text;
+        item.style.cssText = `
+          padding: 8px 15px;
+          cursor: pointer;
+          color: ${opt.color || "#333"};
+          font-size: 14px;
+        `;
+        item.onmouseenter = () => item.style.background = "#f0f0f0";
+        item.onmouseleave = () => item.style.background = "transparent";
+        item.onclick = () => {
+          opt.action();
+          menu.remove();
+        };
+        menu.appendChild(item);
+      });
+      
+      document.body.appendChild(menu);
+      setTimeout(() => {
+        document.addEventListener("click", () => menu.remove(), { once: true });
+      }, 100);
+    }
+
+    function addChildNode(parent) {
+      const child = addMindMapNode("Child", parent.x + 200, parent.y + 100);
+      if (child) {
+        createConnection(parent.id, parseInt(child.dataset.nodeId));
+      }
+    }
+
+    function changeColor(nodeData, nodeEl) {
+      const colors = ["#ffffff", "#ffe6e6", "#e6f3ff", "#e6ffe6", "#fff3e6", "#f3e6ff"];
+      const idx = colors.indexOf(nodeData.color);
+      const next = (idx + 1) % colors.length;
+      nodeData.color = colors[next];
+      nodeEl.style.backgroundColor = nodeData.color;
+      saveMindMap();
+    }
+
+    function deleteNode(nodeId) {
+      mindMapNodes = mindMapNodes.filter(n => n.id !== nodeId);
+      mindMapConnections = mindMapConnections.filter(c => c.from !== nodeId && c.to !== nodeId);
+      
+      const node = document.querySelector(`[data-node-id="${nodeId}"]`);
+      if (node) node.remove();
+      
+      redrawConnections();
+      saveMindMap();
+    }
+
+    function createConnection(fromId, toId) {
+      const exists = mindMapConnections.some(c =>
+        (c.from === fromId && c.to === toId) || (c.from === toId && c.to === fromId)
+      );
+      
+      if (!exists && fromId !== toId) {
+        mindMapConnections.push({ from: fromId, to: toId });
+        redrawConnections();
+        saveMindMap();
+      }
+    }
+
+    function redrawConnections() {
+      const svg = document.getElementById("mindmap-svg");
+      if (!svg) return;
+      
+      svg.innerHTML = "";
+      svg.style.pointerEvents = "auto";
+      
+      mindMapConnections.forEach((conn, idx) => {
+        const from = mindMapNodes.find(n => n.id === conn.from);
+        const to = mindMapNodes.find(n => n.id === conn.to);
+        
+        if (from && to) {
+          const x1 = from.x + from.width / 2;
+          const y1 = from.y + from.height / 2;
+          const x2 = to.x + to.width / 2;
+          const y2 = to.y + to.height / 2;
+          
+          const dx = x2 - x1, dy = y2 - y1;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const curve = dist * 0.2;
+          
+          const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
+          const cx = midX - dy / dist * curve;
+          const cy = midY + dx / dist * curve;
+          
+          const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+          path.setAttribute("d", `M ${x1} ${y1} Q ${cx} ${cy} ${x2} ${y2}`);
+          path.setAttribute("stroke", "#4a90e2");
+          path.setAttribute("stroke-width", "3");
+          path.setAttribute("fill", "none");
+          path.style.cursor = "pointer";
+          path.style.pointerEvents = "stroke";
+          
+          path.onmouseenter = () => {
+            path.setAttribute("stroke", "#f39c12");
+            path.setAttribute("stroke-width", "4");
+          };
+          
+          path.onmouseleave = () => {
+            path.setAttribute("stroke", "#4a90e2");
+            path.setAttribute("stroke-width", "3");
+          };
+          
+          path.onclick = (e) => {
+            e.stopPropagation();
+            if (confirm("Delete connection?")) {
+              mindMapConnections.splice(idx, 1);
+              redrawConnections();
+              saveMindMap();
+            }
+          };
+          
+          svg.appendChild(path);
+        }
+      });
+    }
+
+    function saveMindMap() {
+      localStorage.setItem("mindMapNodes", JSON.stringify(mindMapNodes));
+      localStorage.setItem("mindMapConnections", JSON.stringify(mindMapConnections));
+    }
+
+    function loadSavedMindMap() {
+      const saved = localStorage.getItem("mindMapNodes");
+      const conns = localStorage.getItem("mindMapConnections");
+      
+      if (saved) {
+        const nodes = JSON.parse(saved);
+        nodes.forEach(n => addMindMapNode(
+          n.text, 
+          n.x, 
+          n.y, 
+          n.id, 
+          n.width, 
+          n.height, 
+          n.color,
+          n.fontSize || 14,
+          n.fontColor || "#000000"
+        ));
+      }
+      
+      if (conns) {
+        mindMapConnections = JSON.parse(conns);
+        redrawConnections();
+      }
+    }
+
+    // Buttons
+    document.getElementById("addNodeBtn")?.addEventListener("click", () => {
+      const input = document.getElementById("nodeInput");
+      const text = input.value.trim();
+      if (text) {
+        addMindMapNode(text);
+        input.value = "";
       }
     });
-    
-    // Draw nodes
-    mindMapNodes.forEach(node => {
-      const nodeDiv = document.querySelector(`[data-node-id="${node.id}"]`);
-      if (nodeDiv) {
-        ctx.fillStyle = nodeDiv.style.backgroundColor || "#ffffff";
+
+    document.getElementById("nodeInput")?.addEventListener("keypress", (e) => {
+      if (e.key === "Enter") {
+        document.getElementById("addNodeBtn")?.click();
+      }
+    });
+
+    document.getElementById("clearMapBtn")?.addEventListener("click", () => {
+      if (confirm("Clear entire mindmap?")) {
+        mindMapNodes = [];
+        mindMapConnections = [];
+        localStorage.removeItem("mindMapNodes");
+        localStorage.removeItem("mindMapConnections");
+        document.querySelectorAll(".mindmap-node").forEach(n => n.remove());
+        const svg = document.getElementById("mindmap-svg");
+        if (svg) svg.innerHTML = "";
+      }
+    });
+
+    // Download
+    function downloadMindMap() {
+      const canvas = document.createElement("canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = 2000;
+      canvas.height = 2000;
+      
+      ctx.fillStyle = "#f5f5f5";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      
+      // Grid
+      ctx.fillStyle = "#bbb";
+      for (let x = 0; x < canvas.width; x += 25) {
+        for (let y = 0; y < canvas.height; y += 25) {
+          ctx.beginPath();
+          ctx.arc(x, y, 1.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+      
+      // Connections
+      mindMapConnections.forEach(c => {
+        const from = mindMapNodes.find(n => n.id === c.from);
+        const to = mindMapNodes.find(n => n.id === c.to);
+        if (from && to) {
+          const x1 = from.x + from.width / 2;
+          const y1 = from.y + from.height / 2;
+          const x2 = to.x + to.width / 2;
+          const y2 = to.y + to.height / 2;
+          
+          ctx.strokeStyle = "#4a90e2";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          
+          const dx = x2 - x1, dy = y2 - y1;
+          const dist = Math.sqrt(dx * dx + dy * dy);
+          const curve = dist * 0.2;
+          const midX = (x1 + x2) / 2, midY = (y1 + y2) / 2;
+          const cx = midX - dy / dist * curve;
+          const cy = midY + dx / dist * curve;
+          
+          ctx.quadraticCurveTo(cx, cy, x2, y2);
+          ctx.stroke();
+        }
+      });
+      
+      // Nodes
+      mindMapNodes.forEach(n => {
+        ctx.fillStyle = n.color;
         ctx.strokeStyle = "#4a90e2";
         ctx.lineWidth = 2;
-        
         ctx.beginPath();
-        ctx.roundRect(node.x, node.y, node.width, node.height, 8);
+        ctx.roundRect(n.x, n.y, n.width, n.height, 8);
         ctx.fill();
         ctx.stroke();
         
-        ctx.fillStyle = "#000000";
-        ctx.font = "14px Arial";
+        ctx.fillStyle = n.fontColor || "#000";
+        ctx.font = `${n.fontSize || 14}px Arial`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        
-        const text = node.text;
-        ctx.fillText(text, node.x + node.width / 2, node.y + node.height / 2);
-      }
-    });
-    
-    // Download
-    canvas.toBlob(blob => {
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = `mindmap-${Date.now()}.png`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-    
-  } catch (error) {
-    alert("Screenshot feature requires modern browser. Try exporting manually.");
-  }
-}
+        ctx.fillText(n.text, n.x + n.width / 2, n.y + n.height / 2);
+      });
+      
+      canvas.toBlob(blob => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `mindmap-${Date.now()}.png`;
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+    }
 
-// Add new node from input
-document.getElementById("addNodeBtn").addEventListener("click", () => {
-  const input = document.getElementById("nodeInput");
-  const text = input.value.trim();
-  if (text) {
-    addMindMapNode(text);
-    input.value = "";
-  }
-});
-
-document.getElementById("nodeInput").addEventListener("keypress", (e) => {
-  if (e.key === "Enter") {
-    document.getElementById("addNodeBtn").click();
-  }
-});
-
-// Clear mindmap
-document.getElementById("clearMapBtn").addEventListener("click", () => {
-  if (confirm("Are you sure you want to clear the entire mind map?")) {
-    mindMapNodes = [];
-    connections = [];
-    localStorage.removeItem("mindMapNodes");
-    localStorage.removeItem("mindMapConnections");
-    document.getElementById("mindMapContainer").innerHTML = "";
-  }
-});
-
-// Create download button if it doesn't exist
-if (!document.getElementById("downloadMapBtn")) {
-  const downloadBtn = document.createElement("button");
-  downloadBtn.id = "downloadMapBtn";
-  downloadBtn.textContent = "Download Mindmap";
-  downloadBtn.addEventListener("click", downloadMindMap);
-  
-  // Insert after clearMapBtn
-  const clearBtn = document.getElementById("clearMapBtn");
-  if (clearBtn && clearBtn.parentNode) {
-    clearBtn.parentNode.insertBefore(downloadBtn, clearBtn.nextSibling);
-  }
-}
-
-
+    document.getElementById("downloadMapBtn")?.addEventListener("click", downloadMindMap);
 
    </script>
        <script src="scriptSignLogin.js"></script>
