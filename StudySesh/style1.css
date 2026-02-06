@@ -293,9 +293,11 @@ header {
 .background {
   position: relative;
   width: 100%;
-  height: 100vh;
+  min-height: 100vh;
+  height: auto;
   background-color: #75975b;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
   color: #000;
   display: flex;
   align-items: center;
@@ -303,6 +305,7 @@ header {
   flex-direction: column;
   z-index: 0;
   margin-top: 50px;
+  padding-bottom: 40px;
 }
 
 .background button {
@@ -2483,6 +2486,8 @@ textarea {
 .interactive-sections-container .quizQuestions,
 .interactive-sections-container #create_question,
 .interactive-sections-container #mindMappingSection,
+.interactive-sections-container #speedNotesSection,
+.interactive-sections-container #fillBlanksSection,
 .interactive-sections-container #recapSection {
   color: #fff;
   width: 100%;
@@ -2492,6 +2497,22 @@ textarea {
   background-color: #627254;
   box-shadow: 0 0 20px rgba(0, 0, 0, 0.4);
   box-sizing: border-box;
+}
+
+#speedNotesSection {
+  background: linear-gradient(135deg, #627254 0%, #556145 100%);
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  opacity: 1;
+}
+
+#fillBlanksSection {
+  background: linear-gradient(135deg, #627254 0%, #556145 100%);
+  position: relative;
+  z-index: 2;
+  pointer-events: auto;
+  opacity: 1;
 }
 
 .interactive-sections-container h2,
@@ -2544,6 +2565,241 @@ textarea {
 }
 
 /* =========================================================
+   SPEED NOTES
+   ========================================================= */
+
+.speed-notes-stage {
+  width: 100%;
+}
+
+.speed-notes-subtext {
+  color: #fbf3d5;
+  text-align: center;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.speed-notes-hint {
+  color: #fbf3d5;
+  text-align: center;
+  margin-top: 10px;
+  font-size: 12px;
+  opacity: 0.85;
+}
+
+.speed-notes-compare-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.speed-notes-compare-header h3 {
+  margin: 0;
+  text-align: left;
+}
+
+.speed-notes-highlight-bar {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.speed-notes-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.speed-notes-panel {
+  background: rgba(0, 0, 0, 0.2);
+  border: 2px solid #647465;
+  border-radius: 10px;
+  padding: 12px;
+  box-sizing: border-box;
+}
+
+.speed-notes-panel h4 {
+  color: #fbf3d5;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.speed-notes-panel textarea {
+  min-height: 220px;
+}
+
+.speed-notes-memory {
+  min-height: 220px;
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #647465;
+  border-radius: 5px;
+  padding: 10px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.speed-notes-stage textarea,
+.speed-notes-panel textarea {
+  resize: vertical;
+  padding-bottom: 18px;
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0,
+    transparent 6px,
+    rgba(47, 53, 39, 0.35) 6px,
+    rgba(47, 53, 39, 0.35) 8px
+  );
+  background-size: 20px 20px;
+  background-position: right 6px bottom 6px;
+  background-repeat: no-repeat;
+}
+
+.speed-notes-memory:focus {
+  outline: 2px solid #c1dba8;
+}
+
+.speed-notes-mark {
+  background: #f5e67a;
+  color: #000000;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+@media (max-width: 900px) {
+  .speed-notes-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* =========================================================
+   FILL IN THE BLANKS
+   ========================================================= */
+
+.fib-stage {
+  width: 100%;
+}
+
+.fib-subtext {
+  color: #fbf3d5;
+  text-align: center;
+  margin-bottom: 10px;
+  font-size: 14px;
+}
+
+.fib-toolbar {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.fib-notes-input {
+  min-height: 240px;
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #647465;
+  border-radius: 6px;
+  padding: 12px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.fib-notes-input:focus {
+  outline: 2px solid #c1dba8;
+}
+
+.fib-notes-input:empty::before {
+  content: attr(data-placeholder);
+  color: #6b6b6b;
+}
+
+.fib-mark {
+  background: #f5e67a;
+  color: #000000;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+.fib-fill-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.fib-fill-header h3 {
+  margin: 0;
+  text-align: left;
+}
+
+.fib-fill-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.fib-fill-container {
+  background: #ffffff;
+  color: #000000;
+  border: 2px solid #647465;
+  border-radius: 6px;
+  padding: 12px;
+  min-height: 220px;
+  line-height: 1.6;
+  box-sizing: border-box;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.fib-fill-container input.fib-blank {
+  border: 2px solid #9aa88c;
+  border-radius: 4px;
+  padding: 2px 6px;
+  margin: 0 4px;
+  font-size: 14px;
+}
+
+.fib-fill-container input.fib-blank:focus {
+  outline: 2px solid #c1dba8;
+}
+
+.fib-fill-container input.fib-blank.fib-correct {
+  border-color: #2e7d32;
+  background: #dff2e1;
+  color: #1b4d23;
+}
+
+.fib-fill-container input.fib-blank.fib-incorrect {
+  border-color: #c62828;
+  background: #f7d7d7;
+  color: #6f1b1b;
+}
+
+.fib-score {
+  margin-top: 10px;
+  text-align: center;
+  font-weight: 600;
+  color: #fbf3d5;
+}
+
+.fib-empty {
+  text-align: center;
+  color: #4a4a4a;
+  font-style: italic;
+}
+
+/* =========================================================
    FLASHCARDS DISPLAY - INLINE WITH CREATION
    ========================================================= */
 
@@ -2561,13 +2817,26 @@ textarea {
   box-sizing: border-box;
 }
 
+.flashcards-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
 .flashcards-title {
   color: #fbf3d5;
   font-size: 22px;
   font-weight: 600;
-  text-align: center;
-  margin-bottom: 20px;
+  text-align: left;
+  margin: 0;
   text-shadow: 1px 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+#downloadFlashcardsBtn {
+  white-space: nowrap;
 }
 
 /* Customizing the scrollbar for inline flashcards */

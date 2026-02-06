@@ -162,16 +162,16 @@
                 </label>
               </div>
               <div class="row">
-                <p>Feynman Technique</p>
+                <p>Speed Notes</p>
                 <label>
-                  <input type="checkbox" value="Feynman Technique" />
+                  <input type="checkbox" value="Speed Notes" />
                   <span></span>
                 </label>
               </div>
               <div class="row">
-                <p>Blurting Method</p>
+                <p>Fill in the Blanks</p>
                 <label>
-                  <input type="checkbox" value="Blurting Method" />
+                  <input type="checkbox" value="Fill in the Blanks" />
                   <span></span>
                 </label>
               </div>
@@ -355,11 +355,19 @@
                 </div>
               </div>
             </div>
-          </section>
 
             <!-- Flashcards Display (right under creation) -->
-            <div id="flashcards" class="flashcards-display-inline" style="display: none">
-              <h3 class="flashcards-title">Your Flashcards</h3>
+            <div
+              id="flashcards"
+              class="flashcards-display-inline"
+              style="display: none"
+            >
+              <div class="flashcards-header">
+                <h3 class="flashcards-title">Your Flashcards</h3>
+                <button id="downloadFlashcardsBtn" type="button">
+                  Download Flashcards
+                </button>
+              </div>
               <div class="flashcards-content"></div>
             </div>
           </section>
@@ -385,6 +393,115 @@
             <button id="clearMapBtn">Clear Map</button>
             <button id="downloadMapBtn">Download</button>
           </section>
+
+          <!-- Speed Notes Section -->
+          <section id="speedNotesSection" style="display: none">
+            <h2>Speed Notes</h2>
+
+            <div id="speedNotesSetup" class="speed-notes-stage">
+              <p class="speed-notes-subtext">
+                Optional: paste your original notes to compare later.
+              </p>
+              <label for="speedNotesOriginalInput"
+                >Original Notes (optional)</label
+              >
+              <textarea
+                id="speedNotesOriginalInput"
+                maxlength="4000"
+                placeholder="Paste your original notes here..."
+              ></textarea>
+              <button id="speedNotesBeginBtn" type="button">
+                Begin Recall
+              </button>
+            </div>
+
+            <div
+              id="speedNotesRecallStage"
+              class="speed-notes-stage"
+              style="display: none"
+            >
+              <h3>Recall From Memory</h3>
+              <textarea
+                id="speedNotesRecallInput"
+                maxlength="4000"
+                placeholder="Type key ideas from memory..."
+              ></textarea>
+              <p class="speed-notes-hint">
+                When you're ready, click Skip Task to jump into compare mode.
+              </p>
+            </div>
+
+            <div
+              id="speedNotesCompareStage"
+              class="speed-notes-stage"
+              style="display: none"
+            >
+              <div class="speed-notes-compare-header">
+                <h3>Compare & Highlight Misses</h3>
+                <div class="speed-notes-highlight-bar">
+                  <button id="speedNotesHighlightBtn" type="button">
+                    Highlight Selection
+                  </button>
+                  <button id="speedNotesClearHighlightBtn" type="button">
+                    Clear Highlights
+                  </button>
+                </div>
+              </div>
+              <div class="speed-notes-grid">
+                <div class="speed-notes-panel">
+                  <h4>Original Notes (highlight what you missed)</h4>
+                  <div
+                    id="speedNotesOriginalDisplay"
+                    class="speed-notes-memory"
+                    contenteditable="true"
+                  ></div>
+                </div>
+                <div class="speed-notes-panel">
+                  <h4>Your Recall</h4>
+                  <textarea id="speedNotesRecallDisplay" readonly></textarea>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Fill in the Blanks Section -->
+          <section id="fillBlanksSection" style="display: none">
+            <h2>Fill in the Blanks</h2>
+
+            <div id="fibHighlightStage" class="fib-stage">
+              <p class="fib-subtext">
+                Paste or type your notes, then highlight key phrases to turn
+                into blanks.
+              </p>
+              <div class="fib-toolbar">
+                <button id="fibHighlightBtn" type="button">
+                  Highlight Selection
+                </button>
+                <button id="fibClearHighlightsBtn" type="button">
+                  Clear Highlights
+                </button>
+              </div>
+              <div
+                id="fibNotesInput"
+                class="fib-notes-input"
+                contenteditable="true"
+                data-placeholder="Paste your notes here..."
+              ></div>
+            </div>
+
+            <div id="fibFillStage" class="fib-stage" style="display: none">
+              <div class="fib-fill-header">
+                <h3>Fill the Blanks</h3>
+                <div class="fib-fill-actions">
+                  <button id="fibSubmitBtn" type="button">Submit</button>
+                  <button id="fibResetBtn" type="button">Reset</button>
+                </div>
+              </div>
+              <div id="fibFillContainer" class="fib-fill-container"></div>
+              <p id="fibScore" class="fib-score" style="display: none"></p>
+            </div>
+          </section>
+
           <!-- Quiz Recap Section -->
           <div id="recapSection" style="display: none">
             <h2>Quiz Recap</h2>
@@ -429,12 +546,6 @@
     </div>
 
     <script>
-      /* ================================
-         PrepSession - Stable Core + Adaptive Study Structure
-         Keeps your original features: Flashcards, Self-Quiz, Mindmap.
-         Fixes: schedule scoping, panel wipe, skip null, checkbox pollution, popup persistence.
-         Introduces: Interleaving, Checkpoints, Confidence rating, Mistake bank, Spaced repetition (for Self-Quizzing), Feynman Loop.
-         ================================ */
       let skills = [];
       let schedule = [];
       let currentTaskIndex = 0;
@@ -442,6 +553,14 @@
       let remainingSeconds = 0;
       let paused = false;
       let sessionStarted = false;
+      let speedNotesState = {
+        stage: "setup",
+        originalText: "",
+        recallText: "",
+      };
+      let fillBlanksState = {
+        notesHtml: "",
+      };
 
       // Study Structure toggles
       let structures = new Set(); // interleaving, checkpoints, attemptFirst, confidence, mistakeSrs, feynmanLoop
@@ -627,6 +746,11 @@
         clearInterval(taskTimer);
         paused = false;
         showPanelResume(false);
+        if (schedule[currentTaskIndex]?.kind === "speedNotesRecall") {
+          persistSpeedNotesRecall();
+        } else if (schedule[currentTaskIndex]?.kind === "fillBlanksHighlight") {
+          persistFillBlanksNotes();
+        }
         runTask(currentTaskIndex + 1);
       }
 
@@ -788,28 +912,28 @@
                 kind: "mind",
               },
             ]);
-          case "Feynman Technique":
+          case "Speed Notes":
             return new studyMethod(40, [
-              { text: "Explain the topic in simple terms.", kind: "feynman" },
               {
-                text: "Review what you didn't understand and learn it.",
-                kind: "feynman",
+                text: "Speed Notes: Recall key ideas from memory.",
+                kind: "speedNotesRecall",
               },
-              { text: "Simplify and explain again.", kind: "feynman" },
+              {
+                text: "Speed Notes: Compare and highlight what you missed.",
+                kind: "speedNotesCompare",
+              },
             ]);
-          case "Blurting Method":
+          case "Fill in the Blanks":
             return new studyMethod(25, [
               {
-                text: "Write down everything you can recall under each topic in 'weakness' (using simple terms).",
-                kind: "attemptFirst",
+                text: "Fill in the Blanks: Highlight key phrases in your notes.",
+                kind: "fillBlanksHighlight",
+                timeWeight: 1,
               },
               {
-                text: "Write down everything you can recall under each topic in 'moderate' (using simple terms).",
-                kind: "attemptFirst",
-              },
-              {
-                text: "Write down everything you can recall under each topic in 'strong' (using simple terms).",
-                kind: "attemptFirst",
+                text: "Fill in the Blanks: Complete the blanks from memory.",
+                kind: "fillBlanksQuiz",
+                timeWeight: 3,
               },
             ]);
           default:
@@ -831,17 +955,45 @@
           const methodTime = totalWeight
             ? Math.floor((method.weight / totalWeight) * totalStudyMin)
             : 0;
-          const perTask = Math.max(
-            Math.floor(methodTime / method.tasks.length),
-            1
-          );
-          method.tasks.forEach((item) => {
-            out.push({
-              task: item.text,
-              timeSec: perTask * 60,
-              kind: item.kind,
+          if (method.tasks.some((t) => t.timeWeight)) {
+            const totalTaskWeight = method.tasks.reduce(
+              (acc, t) => acc + (t.timeWeight || 1),
+              0
+            );
+            const totalSec = methodTime * 60;
+            let allocated = 0;
+            method.tasks.forEach((item, idx) => {
+              let timeSec;
+              if (idx === method.tasks.length - 1) {
+                timeSec = Math.max(60, totalSec - allocated);
+              } else {
+                timeSec = Math.max(
+                  60,
+                  Math.floor(
+                    (totalSec * (item.timeWeight || 1)) / totalTaskWeight
+                  )
+                );
+                allocated += timeSec;
+              }
+              out.push({
+                task: item.text,
+                timeSec,
+                kind: item.kind,
+              });
             });
-          });
+          } else {
+            const perTask = Math.max(
+              Math.floor(methodTime / method.tasks.length),
+              1
+            );
+            method.tasks.forEach((item) => {
+              out.push({
+                task: item.text,
+                timeSec: perTask * 60,
+                kind: item.kind,
+              });
+            });
+          }
         });
 
         // If interleaving structure selected, mix tasks from different methods in round-robin
@@ -952,6 +1104,15 @@
 
         // Section routing
         routeByTask(task);
+        if (task.kind === "speedNotesRecall") {
+          initSpeedNotesRecall();
+        } else if (task.kind === "speedNotesCompare") {
+          initSpeedNotesCompare();
+        } else if (task.kind === "fillBlanksHighlight") {
+          initFillBlanksHighlight();
+        } else if (task.kind === "fillBlanksQuiz") {
+          initFillBlanksQuiz();
+        }
 
         // Start timer
         startTaskTimer(index);
@@ -968,6 +1129,18 @@
         }
 
         if (t.includes("flash cards")) showSection("flashcardSection");
+        else if (
+          t.includes("speed notes") ||
+          task.kind === "speedNotesRecall" ||
+          task.kind === "speedNotesCompare"
+        )
+          showSection("speedNotesSection");
+        else if (
+          t.includes("fill in the blanks") ||
+          task.kind === "fillBlanksHighlight" ||
+          task.kind === "fillBlanksQuiz"
+        )
+          showSection("fillBlanksSection");
         else if (t.includes("self-quizzing") || task.kind === "quizCreate")
           showSection("selfQuizzingSection");
         else if (task.kind === "quizRun") {
@@ -976,19 +1149,21 @@
         else showSection(null);
       }
 
-    function showSection(sectionId) {
+      function showSection(sectionId) {
         const sections = [
-        "flashcardSection",
-        "selfQuizzingSection",
-        "mindMappingSection",
-        "quizSection",
-        "recapSection",
-      ];
-      sections.forEach((id) => {
-        const el = document.getElementById(id);
-        if (el) el.style.display = id === sectionId ? "block" : "none";
-      });
-    }
+          "flashcardSection",
+          "selfQuizzingSection",
+          "mindMappingSection",
+          "speedNotesSection",
+          "fillBlanksSection",
+          "quizSection",
+          "recapSection",
+        ];
+        sections.forEach((id) => {
+          const el = document.getElementById(id);
+          if (el) el.style.display = id === sectionId ? "block" : "none";
+        });
+      }
 
       function startTaskTimer(index) {
         clearInterval(taskTimer);
@@ -1011,6 +1186,13 @@
             clearInterval(taskTimer);
             paused = false;
             showPanelResume(false);
+            if (schedule[currentTaskIndex]?.kind === "speedNotesRecall") {
+              persistSpeedNotesRecall();
+            } else if (
+              schedule[currentTaskIndex]?.kind === "fillBlanksHighlight"
+            ) {
+              persistFillBlanksNotes();
+            }
             runTask(index + 1);
           }
         }, 1000);
@@ -1290,8 +1472,6 @@
 
         if (flashcards.length > 0) {
           document.querySelector("#flashcards").style.display = "block";
-          document.querySelector(".flashcards-container").style.overflowY =
-            "auto";
         }
       }
 
@@ -1324,12 +1504,495 @@
         );
         if (flashcards.length === 0) {
           document.querySelector("#flashcards").style.display = "none";
+        } else {
+          document.querySelector("#flashcards").style.display = "block";
         }
       }
 
       document
         .getElementById("save_card")
         .addEventListener("click", addFlashcard);
+
+      /* ================================
+         Flashcards download (definitions + answers)
+         ================================== */
+      function wrapCanvasText(ctx, text, maxWidth) {
+        const words = String(text || "").split(/\s+/);
+        let lines = [];
+        let line = "";
+
+        words.forEach((word) => {
+          const testLine = line ? `${line} ${word}` : word;
+          const metrics = ctx.measureText(testLine);
+          if (metrics.width > maxWidth && line) {
+            lines.push(line);
+            line = word;
+          } else {
+            line = testLine;
+          }
+        });
+
+        if (line) lines.push(line);
+        return lines.length ? lines : [""];
+      }
+
+      function renderFlashcardsCanvas(type) {
+        const isDefinition = type === "definitions";
+        const title = isDefinition
+          ? "Flashcards - Definitions"
+          : "Flashcards - Answers";
+
+        const padding = 40;
+        const headerHeight = 60;
+        const cardGap = 20;
+        const canvasWidth = 1000;
+        const cardWidth = canvasWidth - padding * 2;
+        const textPadding = 18;
+        const fontSize = 20;
+        const lineHeight = Math.round(fontSize * 1.35);
+
+        const measureCanvas = document.createElement("canvas");
+        const measureCtx = measureCanvas.getContext("2d");
+        measureCtx.font = `${fontSize}px "Poppins", Arial, sans-serif`;
+
+        const cardHeights = flashcards.map((card) => {
+          const text = isDefinition ? card.question : card.answer;
+          const lines = wrapCanvasText(
+            measureCtx,
+            text,
+            cardWidth - textPadding * 2
+          );
+          const contentHeight = lines.length * lineHeight;
+          return Math.max(80, contentHeight + textPadding * 2);
+        });
+
+        const totalCardsHeight = cardHeights.reduce((sum, h) => sum + h, 0);
+        const canvasHeight =
+          padding * 2 +
+          headerHeight +
+          totalCardsHeight +
+          cardGap * Math.max(0, flashcards.length - 1);
+
+        const canvas = document.createElement("canvas");
+        canvas.width = canvasWidth;
+        canvas.height = Math.max(200, canvasHeight);
+        const ctx = canvas.getContext("2d");
+
+        const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        bg.addColorStop(0, "#f5f5f5");
+        bg.addColorStop(1, "#e8e8e8");
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#2f3527";
+        ctx.font = `700 28px "Poppins", Arial, sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+        ctx.fillText(title, padding, padding);
+
+        let y = padding + headerHeight;
+        ctx.font = `${fontSize}px "Poppins", Arial, sans-serif`;
+        ctx.textAlign = "left";
+        ctx.textBaseline = "top";
+
+        flashcards.forEach((card, idx) => {
+          const cardHeight = cardHeights[idx];
+          const x = padding;
+
+          ctx.fillStyle = "#fbf3d5";
+          ctx.strokeStyle = "#647465";
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          if (typeof ctx.roundRect === "function") {
+            ctx.roundRect(x, y, cardWidth, cardHeight, 14);
+          } else {
+            ctx.rect(x, y, cardWidth, cardHeight);
+          }
+          ctx.fill();
+          ctx.stroke();
+
+          ctx.fillStyle = "#1f2418";
+          const text = isDefinition ? card.question : card.answer;
+          const lines = wrapCanvasText(ctx, text, cardWidth - textPadding * 2);
+
+          let lineY = y + textPadding;
+          lines.forEach((line) => {
+            ctx.fillText(line, x + textPadding, lineY);
+            lineY += lineHeight;
+          });
+
+          y += cardHeight + cardGap;
+        });
+
+        return canvas;
+      }
+
+      function downloadCanvas(canvas, filename) {
+        return new Promise((resolve) => {
+          canvas.toBlob((blob) => {
+            if (!blob) return resolve();
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = filename;
+            a.click();
+            setTimeout(() => {
+              URL.revokeObjectURL(url);
+              resolve();
+            }, 0);
+          });
+        });
+      }
+
+      async function downloadFlashcards() {
+        if (flashcards.length === 0) {
+          alert("No flashcards to download!");
+          return;
+        }
+
+        const stamp = Date.now();
+        const definitionsCanvas = renderFlashcardsCanvas("definitions");
+        const answersCanvas = renderFlashcardsCanvas("answers");
+
+        await downloadCanvas(
+          definitionsCanvas,
+          `flashcards-definitions-${stamp}.png`
+        );
+        await downloadCanvas(answersCanvas, `flashcards-answers-${stamp}.png`);
+      }
+
+      document
+        .getElementById("downloadFlashcardsBtn")
+        ?.addEventListener("click", downloadFlashcards);
+
+      /* ================================
+         Speed Notes module
+         ================================== */
+      function resetSpeedNotesUI() {
+        const originalInput = document.getElementById(
+          "speedNotesOriginalInput"
+        );
+        const recallInput = document.getElementById("speedNotesRecallInput");
+        const originalDisplay = document.getElementById(
+          "speedNotesOriginalDisplay"
+        );
+        const recallDisplay = document.getElementById(
+          "speedNotesRecallDisplay"
+        );
+
+        if (originalInput) originalInput.value = "";
+        if (recallInput) recallInput.value = "";
+        if (originalDisplay) originalDisplay.textContent = "";
+        if (recallDisplay) recallDisplay.value = "";
+      }
+
+      function initSpeedNotesRecall() {
+        speedNotesState.stage = "setup";
+        speedNotesState.originalText = "";
+        speedNotesState.recallText = "";
+
+        const setup = document.getElementById("speedNotesSetup");
+        const recall = document.getElementById("speedNotesRecallStage");
+        const compare = document.getElementById("speedNotesCompareStage");
+
+        if (setup) setup.style.display = "block";
+        if (recall) recall.style.display = "none";
+        if (compare) compare.style.display = "none";
+
+        resetSpeedNotesUI();
+      }
+
+      function beginSpeedNotesRecall() {
+        const setup = document.getElementById("speedNotesSetup");
+        const recall = document.getElementById("speedNotesRecallStage");
+        if (!setup || !recall) return;
+
+        const originalInput = document.getElementById(
+          "speedNotesOriginalInput"
+        );
+        speedNotesState.originalText = originalInput?.value || "";
+
+        setup.style.display = "none";
+        recall.style.display = "block";
+        speedNotesState.stage = "recall";
+      }
+
+      function persistSpeedNotesRecall() {
+        const setup = document.getElementById("speedNotesSetup");
+        const recall = document.getElementById("speedNotesRecallStage");
+        const originalInput = document.getElementById(
+          "speedNotesOriginalInput"
+        );
+        const recallInput = document.getElementById("speedNotesRecallInput");
+
+        speedNotesState.originalText =
+          speedNotesState.originalText || originalInput?.value || "";
+        speedNotesState.recallText = recallInput?.value || "";
+
+        if (setup) setup.style.display = "none";
+        if (recall) recall.style.display = "none";
+      }
+
+      function initSpeedNotesCompare() {
+        const compare = document.getElementById("speedNotesCompareStage");
+        const setup = document.getElementById("speedNotesSetup");
+        const recall = document.getElementById("speedNotesRecallStage");
+        const originalDisplay = document.getElementById(
+          "speedNotesOriginalDisplay"
+        );
+        const recallDisplay = document.getElementById(
+          "speedNotesRecallDisplay"
+        );
+
+        persistSpeedNotesRecall();
+
+        if (setup) setup.style.display = "none";
+        if (recall) recall.style.display = "none";
+        if (compare) compare.style.display = "block";
+
+        if (originalDisplay)
+          originalDisplay.textContent = speedNotesState.originalText;
+        if (recallDisplay) recallDisplay.value = speedNotesState.recallText;
+
+        speedNotesState.stage = "compare";
+      }
+
+      function highlightSpeedNotesSelection() {
+        const original = document.getElementById("speedNotesOriginalDisplay");
+        if (!original) return;
+
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0) return;
+
+        const range = selection.getRangeAt(0);
+        if (range.collapsed) return;
+        if (!original.contains(range.commonAncestorContainer)) return;
+
+        try {
+          const mark = document.createElement("mark");
+          mark.className = "speed-notes-mark";
+          range.surroundContents(mark);
+          selection.removeAllRanges();
+        } catch (err) {
+          document.execCommand("hiliteColor", false, "#f5e67a");
+        }
+      }
+
+      function clearSpeedNotesHighlights() {
+        const original = document.getElementById("speedNotesOriginalDisplay");
+        if (!original) return;
+
+        const marks = original.querySelectorAll("mark.speed-notes-mark");
+        marks.forEach((mark) => {
+          const parent = mark.parentNode;
+          while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+          parent.removeChild(mark);
+          parent.normalize();
+        });
+
+        const spans = original.querySelectorAll("span");
+        spans.forEach((span) => {
+          if (span.style && span.style.backgroundColor) {
+            const parent = span.parentNode;
+            while (span.firstChild) parent.insertBefore(span.firstChild, span);
+            parent.removeChild(span);
+            parent.normalize();
+          }
+        });
+      }
+
+      function wireSpeedNotesControls() {
+        document
+          .getElementById("speedNotesBeginBtn")
+          ?.addEventListener("click", beginSpeedNotesRecall);
+        document
+          .getElementById("speedNotesHighlightBtn")
+          ?.addEventListener("click", highlightSpeedNotesSelection);
+        document
+          .getElementById("speedNotesClearHighlightBtn")
+          ?.addEventListener("click", clearSpeedNotesHighlights);
+      }
+
+      /* ================================
+         Fill in the Blanks module
+         ================================== */
+      function resetFillBlanksUI() {
+        const notesInput = document.getElementById("fibNotesInput");
+        const fillContainer = document.getElementById("fibFillContainer");
+        const score = document.getElementById("fibScore");
+        if (notesInput) notesInput.innerHTML = "";
+        if (fillContainer) fillContainer.innerHTML = "";
+        if (score) {
+          score.style.display = "none";
+          score.textContent = "";
+        }
+      }
+
+      function initFillBlanksHighlight() {
+        const highlightStage = document.getElementById("fibHighlightStage");
+        const fillStage = document.getElementById("fibFillStage");
+        if (highlightStage) highlightStage.style.display = "block";
+        if (fillStage) fillStage.style.display = "none";
+        fillBlanksState.notesHtml = "";
+        resetFillBlanksUI();
+      }
+
+      function initFillBlanksQuiz() {
+        const highlightStage = document.getElementById("fibHighlightStage");
+        const fillStage = document.getElementById("fibFillStage");
+        if (highlightStage) highlightStage.style.display = "none";
+        if (fillStage) fillStage.style.display = "block";
+        buildFillBlanks();
+      }
+
+      function persistFillBlanksNotes() {
+        const notesInput = document.getElementById("fibNotesInput");
+        fillBlanksState.notesHtml = notesInput?.innerHTML || "";
+      }
+
+      function highlightFillBlanksSelection() {
+        const notesInput = document.getElementById("fibNotesInput");
+        if (!notesInput) return;
+
+        const selection = window.getSelection();
+        if (!selection || selection.rangeCount === 0) return;
+
+        const range = selection.getRangeAt(0);
+        if (range.collapsed) return;
+        if (!notesInput.contains(range.commonAncestorContainer)) return;
+
+        const contents = range.extractContents();
+        const mark = document.createElement("mark");
+        mark.className = "fib-mark";
+        mark.appendChild(contents);
+        range.insertNode(mark);
+        selection.removeAllRanges();
+      }
+
+      function clearFillBlanksHighlights() {
+        const notesInput = document.getElementById("fibNotesInput");
+        if (!notesInput) return;
+
+        const marks = notesInput.querySelectorAll("mark.fib-mark");
+        marks.forEach((mark) => {
+          const parent = mark.parentNode;
+          while (mark.firstChild) parent.insertBefore(mark.firstChild, mark);
+          parent.removeChild(mark);
+          parent.normalize();
+        });
+
+        const spans = notesInput.querySelectorAll("span");
+        spans.forEach((span) => {
+          if (span.style && span.style.backgroundColor) {
+            const parent = span.parentNode;
+            while (span.firstChild) parent.insertBefore(span.firstChild, span);
+            parent.removeChild(span);
+            parent.normalize();
+          }
+        });
+      }
+
+      function buildFillBlanks() {
+        const container = document.getElementById("fibFillContainer");
+        const score = document.getElementById("fibScore");
+        if (!container) return;
+
+        persistFillBlanksNotes();
+        container.innerHTML = "";
+        if (score) {
+          score.style.display = "none";
+          score.textContent = "";
+        }
+
+        if (!fillBlanksState.notesHtml) {
+          container.innerHTML =
+            '<p class="fib-empty">No notes found. Go back and add highlights.</p>';
+          return;
+        }
+
+        const temp = document.createElement("div");
+        temp.innerHTML = fillBlanksState.notesHtml;
+
+        const marks = temp.querySelectorAll("mark.fib-mark");
+        if (!marks.length) {
+          container.innerHTML =
+            '<p class="fib-empty">No highlights found. Highlight phrases first.</p>';
+          return;
+        }
+
+        marks.forEach((mark, idx) => {
+          const answer = mark.textContent || "";
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "fib-blank";
+          input.dataset.answer = answer;
+          input.placeholder = "____";
+          input.style.width = `${Math.min(
+            30,
+            Math.max(6, answer.length + 2)
+          )}ch`;
+          mark.replaceWith(input);
+        });
+
+        container.appendChild(temp);
+      }
+
+      function submitFillBlanks() {
+        const container = document.getElementById("fibFillContainer");
+        const score = document.getElementById("fibScore");
+        if (!container) return;
+
+        const inputs = container.querySelectorAll("input.fib-blank");
+        if (!inputs.length) return;
+
+        let correct = 0;
+        inputs.forEach((input) => {
+          const expected = (input.dataset.answer || "").trim().toLowerCase();
+          const actual = (input.value || "").trim().toLowerCase();
+          input.classList.remove("fib-correct", "fib-incorrect");
+          if (actual && actual === expected) {
+            input.classList.add("fib-correct");
+            correct++;
+          } else {
+            input.classList.add("fib-incorrect");
+          }
+        });
+
+        if (score) {
+          score.style.display = "block";
+          score.textContent = `Score: ${correct}/${inputs.length}`;
+        }
+      }
+
+      function resetFillBlanksQuiz() {
+        const container = document.getElementById("fibFillContainer");
+        const score = document.getElementById("fibScore");
+        if (!container) return;
+        const inputs = container.querySelectorAll("input.fib-blank");
+        inputs.forEach((input) => {
+          input.value = "";
+          input.classList.remove("fib-correct", "fib-incorrect");
+        });
+        if (score) {
+          score.style.display = "none";
+          score.textContent = "";
+        }
+      }
+
+      function wireFillBlanksControls() {
+        document
+          .getElementById("fibHighlightBtn")
+          ?.addEventListener("click", highlightFillBlanksSelection);
+        document
+          .getElementById("fibClearHighlightsBtn")
+          ?.addEventListener("click", clearFillBlanksHighlights);
+        document
+          .getElementById("fibSubmitBtn")
+          ?.addEventListener("click", submitFillBlanks);
+        document
+          .getElementById("fibResetBtn")
+          ?.addEventListener("click", resetFillBlanksQuiz);
+      }
 
       /* ================================
          Mindmap module (with pan, zoom, persistence)
@@ -2474,6 +3137,8 @@
         // Wire up panel controls and confidence popup
         wirePanelControls();
         wireConfidencePopup();
+        wireSpeedNotesControls();
+        wireFillBlanksControls();
       };
 
       // Login/Signup Popup Logic
