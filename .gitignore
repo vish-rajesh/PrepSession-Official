@@ -1,0 +1,19 @@
+# Runtime data (SQLite database, logs) — never commit
+data/*
+!data/.htaccess
+*.sqlite
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+
+# Secrets — your Gemini key lives here
+config.local.php
+.env
+StudySesh/.env
+
+# Local backups made during the v2 rebuild
+_backup/
+
+# OS cruft
+.DS_Store
+node_modules/

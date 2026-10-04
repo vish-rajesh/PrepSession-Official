@@ -1,0 +1,168 @@
+<?php
+/**
+ * Central bootstrap: configuration, error handling, sessions, shared paths.
+ * Every PHP entry point (pages + API) includes this first.
+ *
+ * Secrets live in config.local.php (git-ignored). It is a PHP file on purpose:
+ * if a misconfigured web server ever serves it directly, PHP executes it and
+ * nothing is printed — unlike a .env file, which would be sent as plain text.
+ * Real environment variables override anything in that file.
+ */
+
+declare(strict_types=1);
+
+define('APP_ROOT', dirname(__DIR__));
+
+// ---- Configuration ------------------------------------------------------
+$__defaults = [
+    'APP_ENV'           => 'development',      // 'production' hides errors + dev helpers
+    'APP_NAME'          => 'PrepSession',
+    'APP_URL'           => '',                 // e.g. https://prepsession.app (used in emails/share links)
+    'DATA_DIR'          => APP_ROOT . '/data', // move outside the web root in production
+
+    // Gemini (https://aistudio.google.com/app/apikey)
+    'GEMINI_API_KEY'    => '',
+    'GEMINI_MODEL'      => 'gemini-3.8-flash',
+    'GEMINI_FALLBACK_MODEL' => 'gemini-3.5-flash-lite',
+    'GEMINI_API_BASE'   => 'https://generativelanguage.googleapis.com/v1beta',
+    'AI_DAILY_LIMIT'    => 60,                 // AI requests per user per day
+
+    // ElevenLabs voice (https://elevenlabs.io/app/settings/api-keys). Without a key,
+    // read-aloud and voice input fall back to the browser's built-in speech.
+    'ELEVENLABS_API_KEY'   => '',
+    'ELEVENLABS_VOICE_ID'  => 'JBFqnCBsd6RMkjVDRZzb',  // a default premade voice; any voice id works
+    'ELEVENLABS_TTS_MODEL' => 'eleven_flash_v2_5',     // low latency, half the cost of multilingual_v2
+    'ELEVENLABS_STT_MODEL' => 'scribe_v2',
+    'ELEVENLABS_API_BASE'  => 'https://api.elevenlabs.io/v1',
+    'VOICE_DAILY_CHARS'    => 20000,                   // read-aloud characters per user per day
+    'VOICE_DAILY_SECONDS'  => 900,                     // voice-input seconds per user per day
+
+    // Spotify (https://developer.spotify.com/dashboard). Only the public client id is
+    // needed (PKCE). Without it, the music player uses Spotify's embeddable players.
+    'SPOTIFY_CLIENT_ID'    => '',
+    'SPOTIFY_REDIRECT_URI' => '',                      // default: <APP_URL>/spotify_callback.php
+
+    // Email (sign-up verification + password reset). SMTP_HOST wins; else MAIL_ENABLED uses
+    // PHP mail(); with neither, emails go to data/mail.log (and links show on screen in dev).
+    'MAIL_ENABLED'      => false,
+    'MAIL_FROM'         => 'no-reply@prepsession.local',
+    'MAIL_FROM_NAME'    => 'PrepSession',
+    'SMTP_HOST'         => '',
+    'SMTP_PORT'         => 587,
+    'SMTP_USER'         => '',
+    'SMTP_PASS'         => '',
+    'SMTP_SECURE'       => '',                 // tls (STARTTLS, port 587) | ssl (port 465); blank = by port
+    'AI_UNVERIFIED_LIMIT' => 5,                // AI requests per day before an account verifies its email
+    'ADMIN_EMAILS'      => '',                 // comma-separated: these accounts can approve or remove guestbook reviews
+    'GUESTBOOK_DAILY_AI' => 300,               // site-wide cap on AI review checks per day (guests included)
+];
+
+$__local = [];
+if (is_file(APP_ROOT . '/config.local.php')) {
+    $__loaded = require APP_ROOT . '/config.local.php';
+    if (is_array($__loaded)) {
+        $__local = $__loaded;
+    }
+}
+
+$GLOBALS['__CONFIG'] = [];
+foreach ($__defaults as $__key => $__default) {
+    $__env = getenv($__key);
+    if ($__env !== false && $__env !== '') {
+        $value = $__env;
+    } elseif (array_key_exists($__key, $__local)) {
+        $value = $__local[$__key];
+    } else {
+        $value = $__default;
+    }
+    if (is_bool($__default)) {
+        $value = filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    } elseif (is_int($__default)) {
+        $value = (int) $value;
+    }
+    $GLOBALS['__CONFIG'][$__key] = $value;
+}
+unset($__defaults, $__local, $__loaded, $__key, $__default, $__env, $value);
+
+/** Read a config value (see the defaults above for available keys). */
+function config(string $key)
+{
+    return $GLOBALS['__CONFIG'][$key] ?? null;
+}
+
+function is_dev(): bool
+{
+    return config('APP_ENV') !== 'production';
+}
+
+// ---- Errors -------------------------------------------------------------
+define('IS_API', str_contains(str_replace('\\', '/', $_SERVER['SCRIPT_FILENAME'] ?? ''), '/api/'));
+
+error_reporting(E_ALL);
+// API responses must always be valid JSON, so never print PHP notices into them.
+ini_set('display_errors', is_dev() && !IS_API ? '1' : '0');
+ini_set('log_errors', '1');
+
+if (IS_API) {
+    set_exception_handler(static function (Throwable $e): void {
+        error_log('[PrepSession API] ' . $e);
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: application/json; charset=utf-8');
+        }
+        echo json_encode([
+            'ok'    => false,
+            'error' => is_dev() ? 'Server error: ' . $e->getMessage() : 'Something went wrong on our side. Please try again.',
+        ]);
+    });
+}
+
+// ---- Paths --------------------------------------------------------------
+define('DATA_DIR', rtrim((string) config('DATA_DIR'), '/'));
+define('DB_PATH', DATA_DIR . '/prepsession.sqlite');
+
+if (!is_dir(DATA_DIR)) {
+    @mkdir(DATA_DIR, 0775, true);
+}
+
+// ---- Security headers (every page and API response) ----------------------
+if (PHP_SAPI !== 'cli' && !headers_sent()) {
+    header_remove('X-Powered-By');
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Permissions-Policy: camera=(), geolocation=(), payment=(), microphone=(self)');
+    // No script-src here (pages use small inline bootstraps); these still block plugins,
+    // <base> hijacking, clickjacking and form posts to other sites.
+    header("Content-Security-Policy: object-src 'none'; base-uri 'self'; frame-ancestors 'self'; form-action 'self'");
+    if (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') {
+        header('Strict-Transport-Security: max-age=15552000');
+    }
+}
+
+// ---- Session ------------------------------------------------------------
+if (session_status() === PHP_SESSION_NONE) {
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path'     => '/',
+        'httponly' => true,
+        'secure'   => $https,
+        'samesite' => 'Lax',
+    ]);
+    session_name('PREPSESSID');
+    session_start();
+}
+
+require_once __DIR__ . '/helpers.php';
+require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/mailer.php';
+require_once __DIR__ . '/auth.php';
+require_once __DIR__ . '/srs.php';
+require_once __DIR__ . '/decks.php';
+require_once __DIR__ . '/exams.php';
+
+// Restore a "remember me" login when the PHP session has expired.
+if (empty($_SESSION['user_id'])) {
+    try_remember_login();
+}
