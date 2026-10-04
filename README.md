@@ -99,6 +99,8 @@ If `config.local.php` is missing: `cp config.local.example.php config.local.php`
 | `AI_DAILY_LIMIT` | `60` | AI requests per user per rolling 24 h, to protect your bill |
 | `APP_ENV` | `development` | Set `production` when deploying (hides errors and dev-only reset links) |
 | `DATA_DIR` | `./data` | Where the SQLite DB lives; put it outside the web root in production |
+| `DATABASE_URL` | empty | A `postgresql://…` URL to use Postgres instead of SQLite (needed on Vercel; tables are created automatically, Postgres 16+) |
+| `UPLOAD_MAX_MB` | 20 (4 on Vercel) | Largest note upload per generation |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | empty / 587 | Recommended for hosting: sends sign-up verification and password-reset email through any SMTP provider (Resend, Brevo, Mailgun, SendGrid, Postmark, Gmail app password). `SMTP_HOST=off` forces `data/mail.log` (handy for test servers) |
 | `MAIL_ENABLED` / `MAIL_FROM` / `MAIL_FROM_NAME` | off | Without SMTP: PHP `mail()`; with neither, emails go to `data/mail.log` and links show on screen in dev mode |
 | `AI_UNVERIFIED_LIMIT` | `5` | AI requests per day an account gets before it verifies its email |
@@ -148,6 +150,7 @@ shared.php           public shared deck       reset.php       password reset
 player.php           pop-out music player     spotify_callback.php  Spotify sign-in (PKCE)
 
 api/                 JSON endpoints (all POSTs need the CSRF token)
+  index.php          Vercel entry point only: runs the requested page, blocks private files (see vercel.json)
   auth.php           register (+ verification email), login, logout, forgot/reset, profile, password, delete, resend_verification
   decks.php          list/get/export, create/update/delete/duplicate/share/import
   cards.php          add/update/delete, review (SRS), review queue
@@ -162,7 +165,8 @@ api/                 JSON endpoints (all POSTs need the CSRF token)
 
 includes/
   config.php         bootstrap + config (config.local.php / env vars)
-  db.php             SQLite connection + versioned migrations
+  db.php             SQLite or Postgres connection + versioned migrations
+  session_db.php     database-backed PHP sessions (used with Postgres)
   auth.php           sessions, remember-me tokens, rate limiting, CSRF, password reset
   decks.php          deck/card data layer + dashboard stats
   fsrs.php           FSRS-6 scheduler (port of py-fsrs, MIT)
@@ -208,7 +212,7 @@ assets/vendor/       anime.js 4, Ionicons 7.1 (self-hosted subset) (MIT; see NOT
 
 ## Deploying
 
-Any host with PHP 8.1+ works (shared hosting, a VPS, etc.).
+Any host with PHP 8.1+ and a persistent disk works (shared hosting, a VPS, etc.). **Easiest free option: Vercel** + Neon Postgres, imported straight from GitHub; see [deploy/VERCEL.md](deploy/VERCEL.md) (`vercel.json` + `api/index.php` are already set up). **Free servers:** Azure for Students ([deploy/AZURE.md](deploy/AZURE.md)) or Oracle Cloud's Always Free tier ([deploy/ORACLE.md](deploy/ORACLE.md)); both use the one-command setup script `deploy/server-setup.sh`.
 
 **Checklist**
 

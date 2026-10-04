@@ -83,8 +83,8 @@ switch ($action) {
         $f = $fields(is_array($body['fields'] ?? null) ? $body['fields'] : [], true);
         if ($f) {
             $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($f)));
-            db()->prepare("UPDATE exams SET $sets, updated_at = datetime('now') WHERE id = ? AND user_id = ?")
-                ->execute([...array_values($f), $exam['id'], $userId]);
+            db()->prepare("UPDATE exams SET $sets, updated_at = ? WHERE id = ? AND user_id = ?")
+                ->execute([...array_values($f), now_utc(), $exam['id'], $userId]);
         }
         json_response(['ok' => true, 'exam' => exam_public($userId, exam_find($userId, (int) $exam['id']), $tz)]);
 

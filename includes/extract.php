@@ -15,8 +15,9 @@
 declare(strict_types=1);
 
 const UPLOAD_MAX_FILES      = 8;
-const UPLOAD_MAX_FILE_BYTES = 20 * 1024 * 1024;
-const UPLOAD_MAX_INLINE     = 20 * 1024 * 1024;   // total PDF/image bytes per request
+define('UPLOAD_MAX_MB', max(1, (int) config('UPLOAD_MAX_MB')));
+define('UPLOAD_MAX_FILE_BYTES', UPLOAD_MAX_MB * 1024 * 1024);
+define('UPLOAD_MAX_INLINE', UPLOAD_MAX_MB * 1024 * 1024);   // total PDF/image bytes per request
 const UPLOAD_MAX_TEXT_CHARS = 150000;
 
 const INLINE_MIME = [
@@ -52,7 +53,7 @@ function extract_uploads(array $files): array
             throw new AiException("\"$name\" failed to upload. Please try again.", 422);
         }
         if ($f['size'] > UPLOAD_MAX_FILE_BYTES) {
-            throw new AiException("\"$name\" is larger than 20 MB. Try splitting it or exporting fewer pages.", 413);
+            throw new AiException("\"$name\" is larger than " . UPLOAD_MAX_MB . ' MB. Try splitting it or exporting fewer pages.', 413);
         }
 
         $ext = strtolower(pathinfo($name, PATHINFO_EXTENSION));
@@ -62,7 +63,7 @@ function extract_uploads(array $files): array
             $mime = isset(INLINE_MIME[$mime]) ? $mime : 'image/' . $ext;
             $inlineBytes += $f['size'];
             if ($inlineBytes > UPLOAD_MAX_INLINE) {
-                throw new AiException('PDFs and images together must be under 20 MB per generation.', 413);
+                throw new AiException('PDFs and images together must be under ' . UPLOAD_MAX_MB . ' MB per generation.', 413);
             }
             $parts[] = ['text' => "Attached file: $name"];
             $parts[] = ['inline_data' => ['mime_type' => $mime, 'data' => base64_encode((string) file_get_contents($f['tmp_name']))]];

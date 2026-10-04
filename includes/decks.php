@@ -38,18 +38,21 @@ function deck_or_404(int $userId, int $deckId): array
 /** All of a user's decks with card counts + mastery, most recently used first. */
 function deck_summaries(int $userId): array
 {
+    $clozeCount = db_is_pg()
+        ? "CASE WHEN d.cloze_json IS JSON ARRAY THEN json_array_length(CAST(d.cloze_json AS json)) ELSE 0 END"
+        : "json_array_length(CASE WHEN json_valid(d.cloze_json) THEN d.cloze_json ELSE '[]' END)";
     $stmt = db()->prepare(<<<SQL
         SELECT d.id, d.title, d.subject, d.description, d.color, d.source, d.share_token,
                d.created_at, d.updated_at, d.last_studied_at,
-               d.mindmap_json != '' AS has_mindmap,
-               json_array_length(CASE WHEN json_valid(d.cloze_json) THEN d.cloze_json ELSE '[]' END) AS cloze_count,
-               length(d.notes) > 0 AS has_notes,
-               COALESCE(SUM(c.kind = 'flash'), 0) AS flash_count,
-               COALESCE(SUM(c.kind = 'quiz'), 0)  AS quiz_count,
-               COALESCE(SUM(c.kind = 'flash' AND c.due_at IS NOT NULL AND c.due_at <= :now), 0) AS due_count,
-               COALESCE(SUM(c.kind = 'flash' AND c.due_at IS NULL), 0) AS new_count,
-               COALESCE(SUM(c.state = 2 AND c.stability >= :mastered), 0) AS mastered_count,
-               COALESCE(AVG(MIN(COALESCE(c.stability, 0) / :mastered, 1.0)), 0) AS mastery
+               CASE WHEN d.mindmap_json != '' THEN 1 ELSE 0 END AS has_mindmap,
+               $clozeCount AS cloze_count,
+               CASE WHEN length(d.notes) > 0 THEN 1 ELSE 0 END AS has_notes,
+               COALESCE(SUM(CASE WHEN c.kind = 'flash' THEN 1 ELSE 0 END), 0) AS flash_count,
+               COALESCE(SUM(CASE WHEN c.kind = 'quiz' THEN 1 ELSE 0 END), 0)  AS quiz_count,
+               COALESCE(SUM(CASE WHEN c.kind = 'flash' AND c.due_at IS NOT NULL AND c.due_at <= :now THEN 1 ELSE 0 END), 0) AS due_count,
+               COALESCE(SUM(CASE WHEN c.kind = 'flash' AND c.due_at IS NULL THEN 1 ELSE 0 END), 0) AS new_count,
+               COALESCE(SUM(CASE WHEN c.state = 2 AND c.stability >= :mastered THEN 1 ELSE 0 END), 0) AS mastered_count,
+               COALESCE(AVG(CASE WHEN COALESCE(c.stability, 0) / :mastered >= 1.0 THEN 1.0 ELSE COALESCE(c.stability, 0) / :mastered END), 0) AS mastery
           FROM decks d
           LEFT JOIN cards c ON c.deck_id = d.id
          WHERE d.user_id = :uid
@@ -441,18 +444,17 @@ function user_stats(int $userId, string $tz, int $days = 119): array
 {
     $pdo = db();
     $off = tz_offset_minutes($tz);
-    $mod = sprintf("'%+d minutes'", $off);
     $since = gmdate('Y-m-d H:i:s', time() - ($days + 1) * 86400);
 
     $activity = [];
-    $stmt = $pdo->prepare("SELECT date(COALESCE(started_at, completed_at), $mod) AS d, SUM(active_sec) AS secs, COUNT(*) AS n
-                             FROM study_sessions WHERE user_id = ? AND completed_at >= ? GROUP BY d");
+    $stmt = $pdo->prepare('SELECT ' . sql_local_date('COALESCE(started_at, completed_at)', $off) . " AS d, SUM(active_sec) AS secs, COUNT(*) AS n
+                             FROM study_sessions WHERE user_id = ? AND completed_at >= ? GROUP BY d ORDER BY d");
     $stmt->execute([$userId, $since]);
     foreach ($stmt->fetchAll() as $r) {
         $activity[$r['d']] = ['min' => (int) round($r['secs'] / 60), 'sessions' => (int) $r['n'], 'reviews' => 0];
     }
-    $stmt = $pdo->prepare("SELECT date(created_at, $mod) AS d, COUNT(*) AS n FROM reviews
-                            WHERE user_id = ? AND created_at >= ? GROUP BY d");
+    $stmt = $pdo->prepare('SELECT ' . sql_local_date('created_at', $off) . " AS d, COUNT(*) AS n FROM reviews
+                            WHERE user_id = ? AND created_at >= ? GROUP BY d ORDER BY d");
     $stmt->execute([$userId, $since]);
     foreach ($stmt->fetchAll() as $r) {
         $activity[$r['d']] ??= ['min' => 0, 'sessions' => 0, 'reviews' => 0];
@@ -492,9 +494,9 @@ function user_stats(int $userId, string $tz, int $days = 119): array
 
     $cards = $pdo->prepare(<<<SQL
         SELECT COUNT(*) AS total,
-               COALESCE(SUM(kind = 'flash' AND due_at IS NOT NULL AND due_at <= ?), 0) AS due,
-               COALESCE(SUM(kind = 'flash' AND due_at IS NULL), 0) AS new,
-               COALESCE(SUM(state = 2 AND stability >= ?), 0) AS mastered
+               COALESCE(SUM(CASE WHEN kind = 'flash' AND due_at IS NOT NULL AND due_at <= ? THEN 1 ELSE 0 END), 0) AS due,
+               COALESCE(SUM(CASE WHEN kind = 'flash' AND due_at IS NULL THEN 1 ELSE 0 END), 0) AS new,
+               COALESCE(SUM(CASE WHEN state = 2 AND stability >= ? THEN 1 ELSE 0 END), 0) AS mastered
           FROM cards WHERE user_id = ?
     SQL);
     $cards->execute([now_utc(), SRS_MASTERED_DAYS, $userId]);
@@ -560,16 +562,16 @@ function user_insights(int $userId, string $tz, array $stats): array
     for ($i = 0; $i < 7; $i++) {
         $forecast[gmdate('Y-m-d', $now + $off * 60 + $i * 86400)] = 0;
     }
-    $due = $pdo->prepare("SELECT date(due_at, ?) AS d, COUNT(*) AS c FROM cards
-                           WHERE user_id = ? AND kind = 'flash' AND due_at IS NOT NULL AND due_at < ? GROUP BY d");
-    $due->execute([sprintf('%+d minutes', $off), $userId, gmdate('Y-m-d H:i:s', $now + 7 * 86400)]);
+    $due = $pdo->prepare('SELECT ' . sql_local_date('due_at', $off) . " AS d, COUNT(*) AS c FROM cards
+                           WHERE user_id = ? AND kind = 'flash' AND due_at IS NOT NULL AND due_at < ? GROUP BY d ORDER BY d");
+    $due->execute([$userId, gmdate('Y-m-d H:i:s', $now + 7 * 86400)]);
     foreach ($due->fetchAll() as $r) {
         $key = $r['d'] < $todayLocal ? $todayLocal : $r['d'];
         if (isset($forecast[$key])) $forecast[$key] += (int) $r['c'];
     }
 
     // Calibration: how often each confidence level was actually right (last 30 days).
-    $cal = $pdo->prepare("SELECT confidence, COUNT(*) AS n, SUM(rating > 1) AS correct FROM reviews
+    $cal = $pdo->prepare("SELECT confidence, COUNT(*) AS n, SUM(CASE WHEN rating > 1 THEN 1 ELSE 0 END) AS correct FROM reviews
                            WHERE user_id = ? AND confidence IS NOT NULL AND created_at >= ? GROUP BY confidence");
     $cal->execute([$userId, gmdate('Y-m-d H:i:s', $now - 30 * 86400)]);
     $calibration = [];

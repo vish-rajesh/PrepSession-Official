@@ -44,8 +44,8 @@ function voice_configured(): bool
 function voice_usage_today(int $userId): array
 {
     $stmt = db()->prepare("SELECT COALESCE(SUM(chars), 0), COALESCE(SUM(seconds), 0) FROM voice_usage
-                            WHERE user_id = ? AND created_at >= datetime('now', '-1 day')");
-    $stmt->execute([$userId]);
+                            WHERE user_id = ? AND created_at >= ?");
+    $stmt->execute([$userId, gmdate('Y-m-d H:i:s', time() - 86400)]);
     [$chars, $seconds] = $stmt->fetch(PDO::FETCH_NUM);
     return ['chars' => (int) $chars, 'seconds' => (float) $seconds];
 }

@@ -57,7 +57,8 @@ if (array_key_exists('timezone', $body) && is_string($body['timezone'])
 }
 
 if ($sets) {
-    $sets[] = "updated_at = datetime('now')";
+    $sets[] = 'updated_at = ?';
+    $vals[] = now_utc();
     $vals[] = $userId;
     db()->prepare('UPDATE settings SET ' . implode(', ', $sets) . ' WHERE user_id = ?')->execute($vals);
 }

@@ -32,6 +32,7 @@ $initial    = $user ? mb_strtoupper(mb_substr($user['username'], 0, 1)) : '';
 // Cache-busting version: changes whenever any stylesheet or script changes, so a
 // browser can never keep an old theme (versioned assets are cached as immutable).
 $asset_v    = (static function (): string {
+    if (($sha = (string) getenv('VERCEL_GIT_COMMIT_SHA')) !== '') return substr($sha, 0, 8); // file times aren't kept on Vercel
     $latest = 0;
     foreach (array_merge(glob(APP_ROOT . '/assets/css/*.css') ?: [], glob(APP_ROOT . '/assets/js/*.js') ?: [], [APP_ROOT . '/theme.css', APP_ROOT . '/auth.js']) as $f) {
         $latest = max($latest, (int) @filemtime($f));
@@ -79,6 +80,7 @@ $asset_v    = (static function (): string {
         dev: <?= is_dev() ? 'true' : 'false' ?>,
         voice: <?= $user && user_is_verified($user) && voice_configured() ? 'true' : 'false' ?>,
         verified: <?= $user && user_is_verified($user) ? 'true' : 'false' ?>,
+        uploadMaxMb: <?= max(1, (int) config('UPLOAD_MAX_MB')) ?>,
         spotify: <?= json_encode(trim((string) config('SPOTIFY_CLIENT_ID')) !== '' ? ['clientId' => (string) config('SPOTIFY_CLIENT_ID'), 'redirect' => (string) (config('SPOTIFY_REDIRECT_URI') ?: app_url('spotify_callback.php'))] : null) ?>
       };
     </script>

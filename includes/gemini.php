@@ -29,8 +29,8 @@ function ai_configured(): bool
 
 function ai_usage_today(int $userId): int
 {
-    $stmt = db()->prepare("SELECT COUNT(*) FROM ai_usage WHERE user_id = ? AND created_at >= datetime('now', '-1 day')");
-    $stmt->execute([$userId]);
+    $stmt = db()->prepare('SELECT COUNT(*) FROM ai_usage WHERE user_id = ? AND created_at >= ?');
+    $stmt->execute([$userId, gmdate('Y-m-d H:i:s', time() - 86400)]);
     return (int) $stmt->fetchColumn();
 }
 

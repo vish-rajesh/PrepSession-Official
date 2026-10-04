@@ -53,8 +53,8 @@ if (!rate_limit_hit('gb:' . guestbook_ip_hash(), 6, 3600)) {
     json_error("You've submitted a few reviews already. Try again in an hour.", 429);
 }
 // The same text twice (double click, resubmit) gets the same answer.
-$dupe = db()->prepare("SELECT status FROM guestbook WHERE ip_hash = ? AND body = ? AND created_at >= datetime('now', '-1 day') LIMIT 1");
-$dupe->execute([guestbook_ip_hash(), $text]);
+$dupe = db()->prepare('SELECT status FROM guestbook WHERE ip_hash = ? AND body = ? AND created_at >= ? LIMIT 1');
+$dupe->execute([guestbook_ip_hash(), $text, gmdate('Y-m-d H:i:s', time() - 86400)]);
 if ($prev = $dupe->fetchColumn()) {
     json_response(['ok' => true, 'status' => $prev === 'published' ? 'published' : 'pending', 'flags' => [], 'summary' => 'You already sent this review.']);
 }

@@ -29,7 +29,7 @@ if (!is_string($value) || strlen($value) > STORE_NAMES[$name]) json_error('That 
 if ($value !== '' && !is_array(json_decode($value, true))) json_error('Invalid data.', 422);
 if (!rate_limit_hit('store:' . $userId, 60, 60)) json_error('Saving too often — slow down a little.', 429);
 
-db()->prepare("INSERT INTO user_store (user_id, name, value, updated_at) VALUES (?, ?, ?, datetime('now'))
+db()->prepare("INSERT INTO user_store (user_id, name, value, updated_at) VALUES (?, ?, ?, ?)
                ON CONFLICT(user_id, name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")
-    ->execute([$userId, $name, $value]);
+    ->execute([$userId, $name, $value, now_utc()]);
 json_response(['ok' => true]);

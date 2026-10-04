@@ -19,6 +19,8 @@ $__defaults = [
     'APP_NAME'          => 'PrepSession',
     'APP_URL'           => '',                 // e.g. https://prepsession.app (used in emails/share links)
     'DATA_DIR'          => APP_ROOT . '/data', // move outside the web root in production
+    'DATABASE_URL'      => '',                 // postgresql://… to use Postgres instead of SQLite (needed on Vercel)
+    'UPLOAD_MAX_MB'     => 20,                 // largest note upload per file (Vercel caps whole requests near 4.5 MB)
 
     // Gemini (https://aistudio.google.com/app/apikey)
     'GEMINI_API_KEY'    => '',
@@ -84,6 +86,22 @@ foreach ($__defaults as $__key => $__default) {
 }
 unset($__defaults, $__local, $__loaded, $__key, $__default, $__env, $value);
 
+// Vercel: no lasting disk (only /tmp is writable), uploads capped near 4.5 MB per request,
+// Postgres URL may come from the Neon/Vercel integration as POSTGRES_URL.
+define('ON_VERCEL', (string) getenv('VERCEL') !== '');
+if ($GLOBALS['__CONFIG']['DATABASE_URL'] === '' && (string) getenv('POSTGRES_URL') !== '') {
+    $GLOBALS['__CONFIG']['DATABASE_URL'] = (string) getenv('POSTGRES_URL');
+}
+if (ON_VERCEL) {
+    if ((string) getenv('DATA_DIR') === '') $GLOBALS['__CONFIG']['DATA_DIR'] = sys_get_temp_dir() . '/prepsession';
+    if ((string) getenv('UPLOAD_MAX_MB') === '') $GLOBALS['__CONFIG']['UPLOAD_MAX_MB'] = 4;
+    // Behind Vercel's proxy: the real scheme and visitor IP arrive in headers.
+    if (strtolower($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https') $_SERVER['HTTPS'] = 'on';
+    $__ip = trim(explode(',', (string) ($_SERVER['HTTP_X_REAL_IP'] ?? $_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))[0]);
+    if (filter_var($__ip, FILTER_VALIDATE_IP)) $_SERVER['REMOTE_ADDR'] = $__ip;
+    unset($__ip);
+}
+
 /** Read a config value (see the defaults above for available keys). */
 function config(string $key)
 {
@@ -120,6 +138,7 @@ if (IS_API) {
 // ---- Paths --------------------------------------------------------------
 define('DATA_DIR', rtrim((string) config('DATA_DIR'), '/'));
 define('DB_PATH', DATA_DIR . '/prepsession.sqlite');
+define('DB_URL', trim((string) config('DATABASE_URL')));
 
 if (!is_dir(DATA_DIR)) {
     @mkdir(DATA_DIR, 0775, true);
@@ -151,6 +170,11 @@ if (session_status() === PHP_SESSION_NONE) {
         'samesite' => 'Lax',
     ]);
     session_name('PREPSESSID');
+    if (DB_URL !== '') {
+        // No shared disk on serverless hosts, so sessions live in the database.
+        require_once __DIR__ . '/session_db.php';
+        session_set_save_handler(new DbSessionHandler(), true);
+    }
     session_start();
 }
 

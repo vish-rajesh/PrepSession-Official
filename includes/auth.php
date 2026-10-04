@@ -98,7 +98,8 @@ function rate_limit_hit(string $bucket, int $max, int $windowSec): bool
     $now = time();
 
     if (!$row || strtotime($row['window_at'] . ' UTC') + $windowSec < $now) {
-        $pdo->prepare('INSERT OR REPLACE INTO rate_limits (bucket, hits, window_at) VALUES (?, 1, ?)')
+        $pdo->prepare('INSERT INTO rate_limits (bucket, hits, window_at) VALUES (?, 1, ?)
+                       ON CONFLICT (bucket) DO UPDATE SET hits = 1, window_at = excluded.window_at')
             ->execute([$bucket, now_utc()]);
         return true;
     }

@@ -231,8 +231,7 @@ function exam_plan(array $exam, string $tz, array $readiness, array $doneDates =
 /** Local dates on which a session linked to this exam (or its decks) was finished. */
 function exam_done_dates(int $userId, array $exam, string $tz): array
 {
-    $mod = sprintf("'%+d minutes'", tz_offset_minutes($tz));
-    $stmt = db()->prepare("SELECT DISTINCT date(completed_at, $mod) AS d FROM study_sessions
+    $stmt = db()->prepare('SELECT DISTINCT ' . sql_local_date('completed_at', tz_offset_minutes($tz)) . " AS d FROM study_sessions
                             WHERE user_id = ? AND status != 'active' AND exam_id = ?");
     $stmt->execute([$userId, $exam['id']]);
     return array_column($stmt->fetchAll(), 'd');

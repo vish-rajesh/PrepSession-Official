@@ -12,7 +12,8 @@
   const DRAFT_KEY = "ps_ai_draft_" + (window.PREP.user ? window.PREP.user.id : 0);
   const COLORS = ["sage", "ocean", "plum", "amber", "rose", "teal", "slate", "sand"];
   const MAX_FILES = 8;
-  const MAX_BYTES = 20 * 1024 * 1024;
+  const MAX_MB = window.PREP.uploadMaxMb || 20;
+  const MAX_BYTES = MAX_MB * 1024 * 1024; // per file, and for all files together
 
   let files = [];
   let preview = null; // the deck being reviewed
@@ -56,7 +57,11 @@
         break;
       }
       if (f.size > MAX_BYTES) {
-        toast(`"${f.name}" is over 20 MB.`, "error");
+        toast(`"${f.name}" is over ${MAX_MB} MB.`, "error");
+        continue;
+      }
+      if (files.reduce((n, x) => n + x.size, 0) + f.size > MAX_BYTES) {
+        toast(`Files together must be under ${MAX_MB} MB. Upload "${f.name}" in a separate deck.`, "error");
         continue;
       }
       if (/\.(ppt|doc|key|pages)$/i.test(f.name)) {

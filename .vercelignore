@@ -1,0 +1,9 @@
+# Never upload to Vercel: local database + test accounts, local secrets, backups,
+# original source images, server scripts.
+data/
+config.local.php
+_backup/
+assets/assetsimgs/
+deploy/
+node_modules/
+.DS_Store
