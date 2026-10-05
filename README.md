@@ -19,7 +19,7 @@
 | **Metacognition** | Confidence ratings (Guess / Unsure / Sure) before feedback, calibration feedback ("when you're sure, you're right 64%"), confident-error highlighting, session goals, reflections, and a cramming warning. |
 | **Progress & insights** | Daily goal ring, streaks, activity heatmap, predicted recall, 7-day review forecast, per-deck mastery, struggling-card detection with **AI "Fix this card"**, and a recap that shows key takeaways only *after* you've practised recalling. |
 | **Research notes** | "Why this works" buttons throughout sessions explain each method's research basis in plain language, with effect sizes and links to the papers. |
-| **Accounts** | Sign up with email verification (a link is emailed; unverified accounts get a small daily AI trial), log in, remember me, password reset, profile, preferences (incl. dark mode), full data export, account deletion. |
+| **Accounts** | Sign up with email verification (a link is emailed; AI features unlock once the email is verified), log in, remember me, password reset, profile, preferences (incl. dark mode), full data export, account deletion. |
 | **Sharing & portability** | Share a deck by link (others can copy it), import from Quizlet/Anki/CSV, export CSV / Anki TSV / JSON backup. |
 | **Guest mode** | Run a quick session without an account; anything created is kept on the device and offered after sign-up. Guests can also open **Upload notes** and look around; uploading, generating or saving opens a sign-up prompt that explains why, and anything they typed is restored after they sign up. |
 | **Moderated guestbook** | Reviews go public only after a check: instant local rules (links, emails, phone numbers, strong language), then Gemini (appropriate? the writer's own words rather than copied lyrics or articles? actually about PrepSession?). If something needs changing, the exact words are highlighted so the writer can fix them. Without AI, reviews wait for an admin (`ADMIN_EMAILS`) to approve them on the guestbook page. |
@@ -103,7 +103,7 @@ If `config.local.php` is missing: `cp config.local.example.php config.local.php`
 | `UPLOAD_MAX_MB` | 20 (4 on Vercel) | Largest note upload per generation |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | empty / 587 | Recommended for hosting: sends sign-up verification and password-reset email through any SMTP provider (Resend, Brevo, Mailgun, SendGrid, Postmark, Gmail app password). `SMTP_HOST=off` forces `data/mail.log` (handy for test servers) |
 | `MAIL_ENABLED` / `MAIL_FROM` / `MAIL_FROM_NAME` | off | Without SMTP: PHP `mail()`; with neither, emails go to `data/mail.log` and links show on screen in dev mode |
-| `AI_UNVERIFIED_LIMIT` | `5` | AI requests per day an account gets before it verifies its email |
+| `AI_UNVERIFIED_LIMIT` | `0` | AI requests per day an account gets before it verifies its email (0 = no AI until verified) |
 | `ADMIN_EMAILS` | empty | Comma-separated account emails that can approve or reject guestbook reviews |
 | `GUESTBOOK_DAILY_AI` | `300` | Site-wide cap on AI review checks per day (guests included); over the cap, reviews wait for an admin |
 
