@@ -77,6 +77,9 @@ foreach ($__defaults as $__key => $__default) {
     } else {
         $value = $__default;
     }
+    if (is_string($value)) {
+        $value = trim($value); // values pasted into a host's settings often carry a stray newline or space
+    }
     if (is_bool($__default)) {
         $value = filter_var($value, FILTER_VALIDATE_BOOLEAN);
     } elseif (is_int($__default)) {

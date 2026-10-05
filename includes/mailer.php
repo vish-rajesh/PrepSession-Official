@@ -24,8 +24,13 @@ function mail_transport(): string
 /** Send a plain-text email with an optional HTML version. Returns true when handed off. */
 function send_mail(string $to, string $subject, string $text, ?string $html = null): bool
 {
-    $fromEmail = (string) config('MAIL_FROM');
-    $fromName  = (string) (config('MAIL_FROM_NAME') ?: 'PrepSession');
+    // No line breaks may reach SMTP commands or headers.
+    $fromEmail = preg_replace('/\s+/', '', (string) config('MAIL_FROM')) ?? '';
+    $fromName  = trim(preg_replace('/[\r\n]+/', ' ', (string) (config('MAIL_FROM_NAME') ?: 'PrepSession')) ?? 'PrepSession');
+    if (!filter_var($fromEmail, FILTER_VALIDATE_EMAIL)) {
+        error_log('[PrepSession mail] MAIL_FROM is not a valid email address');
+        return false;
+    }
     if (!filter_var($to, FILTER_VALIDATE_EMAIL)) return false;
     $subject = trim(preg_replace('/[\r\n]+/', ' ', $subject) ?? $subject);
 
@@ -134,7 +139,7 @@ function smtp_send(string $to, string $subject, array $headers, string $body): b
             if (!$cmd(base64_encode($user), [334], 'username')) return false;
             if (!$cmd(base64_encode((string) config('SMTP_PASS')), [235], 'password (check SMTP_USER / SMTP_PASS)')) return false;
         }
-        $from = (string) config('MAIL_FROM');
+        $from = preg_replace('/\s+/', '', (string) config('MAIL_FROM')) ?? '';
         if (!$cmd("MAIL FROM:<$from>", [250])) return false;
         if (!$cmd("RCPT TO:<$to>", [250, 251])) return false;
         if (!$cmd('DATA', [354])) return false;
