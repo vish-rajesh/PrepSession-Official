@@ -69,9 +69,10 @@ function pg_connect_url(string $url): PDO
     $local = in_array($u['host'], ['localhost', '127.0.0.1', '::1'], true);
     $dsn = ['host=' . $u['host'], 'port=' . ($u['port'] ?? 5432), 'dbname=' . (ltrim($u['path'] ?? '', '/') ?: 'postgres'),
             'sslmode=' . ($q['sslmode'] ?? ($local ? 'prefer' : 'require'))];
-    foreach (['channel_binding', 'connect_timeout'] as $k) {
-        if (isset($q[$k]) && preg_match('/^[a-z0-9_-]+$/i', $q[$k])) $dsn[] = "$k={$q[$k]}";
-    }
+    // channel_binding is left to libpq's default ("prefer"): with the endpoint option below,
+    // Neon answers with password auth, which can't do channel binding, so "require" fails.
+    // The connection is still TLS-encrypted (sslmode=require).
+    if (isset($q['connect_timeout']) && ctype_digit($q['connect_timeout'])) $dsn[] = 'connect_timeout=' . $q['connect_timeout'];
     // Neon routes by endpoint ID, normally read from the hostname via TLS SNI. Older
     // client libraries (libpq < 14, e.g. the one bundled with vercel-php) don't send
     // SNI, so pass the ID explicitly, as Neon documents. Harmless with newer libpq.
