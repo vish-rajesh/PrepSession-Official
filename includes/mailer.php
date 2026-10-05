@@ -52,13 +52,16 @@ function send_mail(string $to, string $subject, string $text, ?string $html = nu
     $transport = mail_transport();
     if ($transport === 'smtp') {
         $ok = smtp_send($to, mail_encode_header($subject), $headers, $body);
-        if (!$ok) error_log('[PrepSession mail] SMTP delivery to ' . $to . ' failed');
+        error_log('[PrepSession mail] ' . ($ok ? 'sent' : 'FAILED') . " \"$subject\" to $to via " . config('SMTP_HOST') . ' as ' . $fromEmail);
         return $ok;
     }
     if ($transport === 'mail') {
         $hdr = '';
         foreach ($headers as $k => $v) if ($k !== 'Date' && $k !== 'Message-ID') $hdr .= "$k: $v\r\n";
         return @mail($to, mail_encode_header($subject), $body, rtrim($hdr), '-f' . $fromEmail);
+    }
+    if (!is_dev()) {
+        error_log("[PrepSession mail] NOT SENT \"$subject\" to $to: no email settings (set SMTP_HOST etc., then redeploy)");
     }
     @file_put_contents(DATA_DIR . '/mail.log', '[' . now_utc() . "] To: $to\nSubject: $subject\n$text\n\n", FILE_APPEND);
     return true;
@@ -99,30 +102,37 @@ function smtp_send(string $to, string $subject, array $headers, string $body): b
         }
         return [(int) substr($data, 0, 3), $data];
     };
-    $cmd = static function (string $line, array $expect) use ($fp, $read): bool {
+    // $label is what gets logged on failure; credential lines pass a label so they never reach the logs.
+    $cmd = static function (string $line, array $expect, ?string $label = null) use ($fp, $read): bool {
         fwrite($fp, $line . "\r\n");
         [$code, $resp] = $read();
         if (!in_array($code, $expect, true)) {
-            error_log('[PrepSession mail] SMTP ' . (str_starts_with($line, 'AUTH') || strlen($line) > 60 ? strtok($line, ' ') : $line) . " → $resp");
+            error_log('[PrepSession mail] SMTP ' . ($label ?? $line) . ' → ' . trim($resp));
             return false;
         }
         return true;
     };
     $helo = parse_url((string) config('APP_URL'), PHP_URL_HOST) ?: 'localhost';
     try {
-        [$code] = $read();
-        if ($code !== 220) return false;
+        [$code, $resp] = $read();
+        if ($code !== 220) {
+            error_log("[PrepSession mail] $host greeting → " . trim($resp));
+            return false;
+        }
         if (!$cmd("EHLO $helo", [250])) return false;
         if ($secure === 'tls') {
             if (!$cmd('STARTTLS', [220])) return false;
-            if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT)) return false;
+            if (!stream_socket_enable_crypto($fp, true, STREAM_CRYPTO_METHOD_TLSv1_2_CLIENT | STREAM_CRYPTO_METHOD_TLSv1_3_CLIENT)) {
+                error_log("[PrepSession mail] TLS handshake with $host failed");
+                return false;
+            }
             if (!$cmd("EHLO $helo", [250])) return false;
         }
         $user = (string) config('SMTP_USER');
         if ($user !== '') {
             if (!$cmd('AUTH LOGIN', [334])) return false;
-            if (!$cmd(base64_encode($user), [334])) return false;
-            if (!$cmd(base64_encode((string) config('SMTP_PASS')), [235])) return false;
+            if (!$cmd(base64_encode($user), [334], 'username')) return false;
+            if (!$cmd(base64_encode((string) config('SMTP_PASS')), [235], 'password (check SMTP_USER / SMTP_PASS)')) return false;
         }
         $from = (string) config('MAIL_FROM');
         if (!$cmd("MAIL FROM:<$from>", [250])) return false;
@@ -132,7 +142,8 @@ function smtp_send(string $to, string $subject, array $headers, string $body): b
         foreach ($headers + ['To' => $to, 'Subject' => $subject] as $k => $v) $msg .= "$k: $v\r\n";
         $msg .= "\r\n" . preg_replace('/^\./m', '..', $body);
         fwrite($fp, $msg . "\r\n.\r\n");
-        [$code] = $read();
+        [$code, $resp] = $read();
+        if ($code !== 250) error_log('[PrepSession mail] message refused → ' . trim($resp));
         $cmd('QUIT', [221]);
         return $code === 250;
     } finally {
