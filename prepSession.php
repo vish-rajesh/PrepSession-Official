@@ -67,7 +67,7 @@ $ctx = [
         'interleave' => true, 'sound' => true, 'new_cards_per_day' => 20, 'theme' => 'light',
         'desired_retention' => 0.9, 'focus_block_min' => 25, 'confidence_check' => true,
     ],
-    'aiConfigured' => ai_configured(),
+    'aiConfigured' => ai_allowed_for($user),   // sessions use the no-AI versions until the email is verified
     'exam'         => $exam,
     'science'      => $science,
     'lastFuzzy'    => (object) $lastFuzzy,

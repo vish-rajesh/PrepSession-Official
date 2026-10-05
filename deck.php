@@ -12,7 +12,7 @@ if (!$deck) {
 
 $ctx = $deck ? [
     'deck'         => $deck,
-    'aiConfigured' => ai_configured(),
+    'aiConfigured' => ai_allowed_for($user),   // hidden until the email is verified
     'colors'       => DECK_COLORS,
     'shareUrl'     => $deck['share_token'] ? app_url('shared.php?t=' . $deck['share_token']) : null,
     'created'      => isset($_GET['created']),

@@ -8,6 +8,7 @@ $user   = current_user();
 $guest  = $user === null;
 $userId = $user ? (int) $user['id'] : 0;
 $mode   = in_array($_GET['mode'] ?? '', ['ai', 'manual', 'import'], true) ? $_GET['mode'] : 'ai';
+$needsVerify = !$guest && ai_configured() && !ai_allowed_for($user);   // AI unlocks after email verification
 $ctx = [
     'aiConfigured' => ai_configured(),
     'remaining'    => $guest ? 0 : ai_quota_remaining($userId),
@@ -57,6 +58,16 @@ require __DIR__ . '/includes/header.php';
 
     <!-- ================= AI ================= -->
     <section class="mode-panel" data-panel="ai" <?= $mode !== 'ai' ? 'hidden' : '' ?>>
+      <?php if ($needsVerify): ?>
+      <div class="callout warn mt-4">
+        <ion-icon name="mail-outline"></ion-icon>
+        <div>
+          <strong>Verify your email to generate with AI.</strong> We sent a link to <?= e($user['email']) ?>.
+          Can't find it? Check spam, or <button type="button" class="link-btn" data-resend-verify>send it again</button>.
+          You can still start from scratch or import while you wait.
+        </div>
+      </div>
+      <?php endif; ?>
       <?php if (!$ctx['aiConfigured'] && !$guest): ?>
       <div class="callout warn mt-4">
         <ion-icon name="key-outline"></ion-icon>
@@ -126,10 +137,10 @@ require __DIR__ . '/includes/header.php';
             <label for="focusInput">Focus on <span class="muted">(optional)</span></label>
             <input id="focusInput" class="input" maxlength="300" placeholder="e.g. key dates and causes, chapter 4 only" />
           </div>
-          <button type="submit" class="ui-btn ai lg block" id="generateBtn" <?= $ctx['aiConfigured'] || $guest ? '' : 'disabled' ?>>
+          <button type="submit" class="ui-btn ai lg block" id="generateBtn" <?= ($ctx['aiConfigured'] && !$needsVerify) || $guest ? '' : 'disabled' ?>>
             <ion-icon name="sparkles"></ion-icon> Generate deck
           </button>
-          <p class="hint center" id="quotaHint"><?= $guest ? 'You need a free account to generate' : ($ctx['aiConfigured'] ? $ctx['remaining'] . ' of ' . $ctx['limit'] . ' AI requests left today' : '') ?></p>
+          <p class="hint center" id="quotaHint"><?= $guest ? 'You need a free account to generate' : ($needsVerify ? 'Verify your email to unlock AI generation' : ($ctx['aiConfigured'] ? $ctx['remaining'] . ' of ' . $ctx['limit'] . ' AI requests left today' : '')) ?></p>
         </aside>
       </form>
     </section>

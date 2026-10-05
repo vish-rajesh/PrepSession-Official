@@ -54,7 +54,7 @@ $__defaults = [
     'SMTP_USER'         => '',
     'SMTP_PASS'         => '',
     'SMTP_SECURE'       => '',                 // tls (STARTTLS, port 587) | ssl (port 465); blank = by port
-    'AI_UNVERIFIED_LIMIT' => 5,                // AI requests per day before an account verifies its email
+    'AI_UNVERIFIED_LIMIT' => 0,                // AI requests per day before an account verifies its email (0 = none)
     'ADMIN_EMAILS'      => '',                 // comma-separated: these accounts can approve or remove guestbook reviews
     'GUESTBOOK_DAILY_AI' => 300,               // site-wide cap on AI review checks per day (guests included)
 ];

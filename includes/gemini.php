@@ -40,6 +40,12 @@ function ai_quota_remaining(int $userId): int
 }
 
 /** Throw if AI can't be used right now (not configured / out of quota). */
+/** Should AI features be offered to this account? (Pages hide AI buttons when not.) */
+function ai_allowed_for(?array $user): bool
+{
+    return $user !== null && ai_configured() && (user_is_verified($user) || (int) config('AI_UNVERIFIED_LIMIT') > 0);
+}
+
 function ai_assert_available(int $userId): void
 {
     if (!ai_configured()) {
@@ -50,11 +56,12 @@ function ai_assert_available(int $userId): void
             503
         );
     }
-    // Unverified accounts get a small daily trial, so throwaway sign-ups can't run up the bill.
+    // No AI until the email is verified (or a small daily trial if AI_UNVERIFIED_LIMIT > 0),
+    // so throwaway sign-ups can't run up the bill.
     $verified = db()->prepare('SELECT email_verified_at FROM users WHERE id = ?');
     $verified->execute([$userId]);
     if (!$verified->fetchColumn() && ai_usage_today($userId) >= (int) config('AI_UNVERIFIED_LIMIT')) {
-        throw new AiException('Verify your email to keep using AI features: check your inbox for the link (or resend it from the banner at the top of the page).', 403);
+        throw new AiException('Verify your email to use AI features: check your inbox for the link (or resend it from the banner at the top of the page).', 403);
     }
     if (ai_quota_remaining($userId) <= 0) {
         throw new AiException("You've reached today's AI limit (" . config('AI_DAILY_LIMIT') . ' requests). It resets over the next 24 hours.', 429);
