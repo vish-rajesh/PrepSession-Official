@@ -72,6 +72,12 @@ function pg_connect_url(string $url): PDO
     foreach (['channel_binding', 'connect_timeout'] as $k) {
         if (isset($q[$k]) && preg_match('/^[a-z0-9_-]+$/i', $q[$k])) $dsn[] = "$k={$q[$k]}";
     }
+    // Neon routes by endpoint ID, normally read from the hostname via TLS SNI. Older
+    // client libraries (libpq < 14, e.g. the one bundled with vercel-php) don't send
+    // SNI, so pass the ID explicitly, as Neon documents. Harmless with newer libpq.
+    if (preg_match('/^(ep-[a-z0-9-]+?)(-pooler)?\./i', $u['host'], $m) && str_ends_with(strtolower($u['host']), '.neon.tech')) {
+        $dsn[] = "options='endpoint={$m[1]}'";
+    }
     return new PDO('pgsql:' . implode(';', $dsn), rawurldecode($u['user'] ?? ''), rawurldecode($u['pass'] ?? ''), [
         PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
         PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,

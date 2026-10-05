@@ -121,7 +121,21 @@ error_reporting(E_ALL);
 ini_set('display_errors', is_dev() && !IS_API ? '1' : '0');
 ini_set('log_errors', '1');
 
-if (IS_API) {
+if (!IS_API) {
+    // Pages: log the real error (Vercel/hosting logs) and show a friendly page instead of a blank one.
+    set_exception_handler(static function (Throwable $e): void {
+        error_log('[PrepSession] ' . $e);
+        if (!headers_sent()) {
+            http_response_code(500);
+            header('Content-Type: text/html; charset=utf-8');
+        }
+        echo '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Something went wrong · PrepSession</title>'
+            . '<body style="font-family:system-ui,sans-serif;background:#f6efd6;color:#1b2a25;display:grid;place-items:center;min-height:90vh;margin:0;padding:16px">'
+            . '<div style="max-width:460px"><h1 style="font-size:1.5rem">Something went wrong on our side</h1><p>Please try again in a moment.</p>'
+            . (is_dev() ? '<pre style="white-space:pre-wrap;font-size:12px">' . htmlspecialchars((string) $e, ENT_QUOTES) . '</pre>' : '')
+            . '<p><a href="home.php" style="color:#12302b">Back to PrepSession</a></p></div></body>';
+    });
+} else {
     set_exception_handler(static function (Throwable $e): void {
         error_log('[PrepSession API] ' . $e);
         if (!headers_sent()) {
