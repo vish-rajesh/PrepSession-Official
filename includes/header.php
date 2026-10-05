@@ -46,7 +46,22 @@ $asset_v    = (static function (): string {
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title><?= e($page_title) ?></title>
-    <meta name="description" content="PrepSession turns your notes into flashcards, quizzes, mind maps and guided study sessions — with AI and spaced repetition." />
+    <?php
+      // Link previews (LinkedIn, iMessage, Discord, X…): title, description and a 1200×627 card.
+      $page_description = $page_description ?? 'A workout circuit for your brain: turn notes, slides or a photo of your handwriting into flashcards, quizzes and mind maps, then follow a guided, science-backed study session.';
+      $share_url = app_url(ltrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/'));
+    ?>
+    <meta name="description" content="<?= e($page_description) ?>" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PrepSession" />
+    <meta property="og:title" content="<?= e($page_title) ?>" />
+    <meta property="og:description" content="<?= e($page_description) ?>" />
+    <meta property="og:url" content="<?= e($share_url) ?>" />
+    <meta property="og:image" content="<?= e(app_url('assets/img/brand/og-image.jpg')) ?>" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="627" />
+    <meta property="og:image:alt" content="PrepSession: a workout circuit for your brain. Flashcards, quizzes, mind maps and guided study sessions." />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#12302b" />
     <link rel="icon" href="favicon.ico" sizes="48x48" />
     <link rel="icon" type="image/png" sizes="32x32" href="assets/img/brand/icon-32.png" />
