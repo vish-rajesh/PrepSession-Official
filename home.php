@@ -127,6 +127,5 @@ $px = fn(string $name, string $alt = '', string $cls = '') => '<img class="px ' 
     </div>
   </section>
 
-  <?php require __DIR__ . '/includes/landing_contact.php'; ?>
 </div>
 <?php require __DIR__ . '/includes/footer.php'; ?>

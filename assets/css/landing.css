@@ -194,18 +194,6 @@ body:not(.app) { background: #071512; padding: var(--header-h) 0 0; display: blo
   border: 1px solid; border-color: #7fa697 #0b1d19 #0b1d19 #7fa697; font-size: 2rem;
 }
 
-.contact-row { display: flex; flex-wrap: wrap; gap: 16px; }
-.contact-btn {
-  display: inline-flex; align-items: center; gap: 14px; padding: 14px 22px; min-width: 260px;
-  background: #e2d9bb; color: #1b2a25; text-decoration: none; border-radius: 2px;
-  border: 2px solid; border-color: #fff #4d4630 #4d4630 #fff; box-shadow: inset -1px -1px 0 #8f8763;
-  font-size: 0.98rem;
-}
-.contact-btn:active { border-color: #4d4630 #fff #fff #4d4630; box-shadow: inset 1px 1px 0 #8f8763; }
-.contact-btn ion-icon { font-size: 1.7rem; color: #12302b; }
-.contact-btn span { display: flex; flex-direction: column; gap: 2px; }
-.contact-btn strong { font: 700 0.95rem/1 var(--font-ui); color: #12302b; }
-
 /* ---------- About band + study / guestbook dialogs ---------- */
 .page-band { padding: clamp(60px, 9vw, 110px) clamp(16px, 4vw, 48px); }
 .band-inner { max-width: 1100px; margin: 0 auto; }
@@ -277,7 +265,6 @@ body:not(.app) { background: #071512; padding: var(--header-h) 0 0; display: blo
 @media (max-width: 560px) {
   .how-grid { grid-template-columns: 1fr; }
   .gb-entries { max-height: none; overflow: visible; padding-inline: 16px; }
-  .contact-btn { min-width: 0; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .caret { animation: none; }
