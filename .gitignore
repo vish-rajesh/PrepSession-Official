@@ -9,7 +9,6 @@ data/*
 # Secrets: your Gemini key lives here
 config.local.php
 .env
-StudySesh/.env
 
 # Local backups made during the v2 rebuild
 _backup/

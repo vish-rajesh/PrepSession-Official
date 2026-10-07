@@ -200,7 +200,7 @@ assets/js/           core.js (helpers, pixel icons, PS.voice read-aloud + dictat
 assets/css/          app.css (components + tokens), pages.css, session.css, mindmap.css, social.css (friends + rooms),
                      landing.css (home/study/guestbook), webcore.css (the visual theme layer), tools.css (dock,
                      paint program, accessibility settings)
-assets/img/          icons/ (pixel icons at native size + paint-tools sprite), bg/ (background photos, 3 sizes), team/
+assets/img/          icons/ (pixel icons at native size + paint-tools sprite), bg/ (background photos, 3 sizes), brand/ (logos, app icons, link-preview image)
 assets/vendor/       anime.js 4, Ionicons 7.1 (self-hosted subset) (MIT; see NOTICE.md)
 ```
 
@@ -220,7 +220,7 @@ assets/vendor/       anime.js 4, Ionicons 7.1 (self-hosted subset) (MIT; see NOT
 
 ## Deploying
 
-Any host with PHP 8.1+ and a persistent disk works (shared hosting, a VPS, etc.). **Easiest free option: Vercel** + Neon Postgres, imported straight from GitHub; see [deploy/VERCEL.md](deploy/VERCEL.md) (`vercel.json` + `api/index.php` are already set up). **Free servers:** Azure for Students ([deploy/AZURE.md](deploy/AZURE.md)) or Oracle Cloud's Always Free tier ([deploy/ORACLE.md](deploy/ORACLE.md)); both use the one-command setup script `deploy/server-setup.sh`.
+Any host with PHP 8.1+ and a persistent disk works (shared hosting, a VPS, etc.). **Easiest free option: Vercel** + Neon Postgres, imported straight from GitHub; see [deploy/VERCEL.md](deploy/VERCEL.md) (`vercel.json` + `api/index.php` are already set up).
 
 **Checklist**
 
@@ -243,7 +243,7 @@ Any host with PHP 8.1+ and a persistent disk works (shared hosting, a VPS, etc.)
    gzip on; gzip_types text/css application/javascript image/svg+xml application/json;
    client_max_body_size 30m;
    ```
-8. **Don't upload** `_backup/`, `assets/assetsimgs/` (the original source images) or a local `data/` folder with test accounts.
+8. **Don't upload** `_backup/` or a local `data/` folder with test accounts.
 9. **Check the limits** fit your budget: `AI_DAILY_LIMIT` (per user), `GUESTBOOK_DAILY_AI` (site-wide), `VOICE_DAILY_CHARS` / `VOICE_DAILY_SECONDS` (per user).
 10. **Back up** the SQLite file in `DATA_DIR` regularly (it's one file; copy it while the site is quiet, or use `sqlite3 prepsession.sqlite ".backup backup.sqlite"`).
 

@@ -80,7 +80,7 @@ require __DIR__ . '/includes/header.php';
       </div>
     </div>
     <div class="onboard-side">
-    <img class="onboard-photo" src="assets/img/bg/bg-library-md.webp" srcset="assets/img/bg/bg-library-sm.webp 768w, assets/img/bg/bg-library-md.webp 1280w" sizes="(max-width: 860px) 100vw, 480px" alt="" decoding="async" />
+    <img class="onboard-photo" src="assets/img/bg/bg-library-reading-room-md.webp" srcset="assets/img/bg/bg-library-reading-room-sm.webp 768w, assets/img/bg/bg-library-reading-room-md.webp 1280w" sizes="(max-width: 860px) 100vw, 480px" alt="" decoding="async" />
     <ol class="onboard-steps">
       <li><span>1</span><div><strong>Add your material</strong><p>PDF, slides, Word, images or text.</p></div></li>
       <li><span>2</span><div><strong>Study in a guided session</strong><p>Flashcards, quizzes, mind maps, speed notes and explaining out loud, all on a timer.</p></div></li>
@@ -93,7 +93,7 @@ require __DIR__ . '/includes/header.php';
 
   <!-- ============ Header (desk-lamp photo banner) ============ -->
   <div class="page-head photo-head">
-    <img class="photo-head-img" src="assets/img/bg/bg-lamp-md.webp" srcset="assets/img/bg/bg-lamp-sm.webp 768w, assets/img/bg/bg-lamp-md.webp 1280w, assets/img/bg/bg-lamp.webp 1920w" sizes="(max-width: 1212px) 100vw, 1180px" alt="" fetchpriority="high" decoding="async" />
+    <img class="photo-head-img" src="assets/img/bg/bg-desk-lamplight-md.webp" srcset="assets/img/bg/bg-desk-lamplight-sm.webp 768w, assets/img/bg/bg-desk-lamplight-md.webp 1280w, assets/img/bg/bg-desk-lamplight.webp 1920w" sizes="(max-width: 1212px) 100vw, 1180px" alt="" fetchpriority="high" decoding="async" />
     <div>
       <h1><?= e($greeting) ?>, <?= e($firstName) ?></h1>
       <p>

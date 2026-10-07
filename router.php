@@ -16,7 +16,7 @@
 $path = rawurldecode(parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH) ?? '/');
 
 $blocked = [
-    '#^/(data|includes|_backup|assets/assetsimgs)(/|$)#',
+    '#^/(data|includes|_backup)(/|$)#',
     '#(^|/)\.#',
     '#\.(sqlite|sqlite-wal|sqlite-shm|sqlite-journal|log|md|sh|ini)$#i',
     '#^/config\.local(\.example)?\.php$#',

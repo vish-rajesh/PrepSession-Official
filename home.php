@@ -16,7 +16,7 @@ $px = fn(string $name, string $alt = '', string $cls = '') => '<img class="px ' 
 <div class="landing">
   <!-- ===== Hero: library photo with Vanta waves washing over it (WebGL, loaded after the page) ===== -->
   <section class="desk-hero photo-zone waves-zone" id="hero">
-    <img class="bg-photo" src="assets/img/bg/bg-library-md.webp" srcset="assets/img/bg/bg-library-sm.webp 768w, assets/img/bg/bg-library-md.webp 1280w, assets/img/bg/bg-library.webp 1920w" sizes="100vw" alt="" fetchpriority="high" decoding="async" />
+    <img class="bg-photo" src="assets/img/bg/bg-library-reading-room-md.webp" srcset="assets/img/bg/bg-library-reading-room-sm.webp 768w, assets/img/bg/bg-library-reading-room-md.webp 1280w, assets/img/bg/bg-library-reading-room.webp 1920w" sizes="100vw" alt="" fetchpriority="high" decoding="async" />
     <div class="waves-bg" aria-hidden="true"></div>
     <div class="bg-scrim hero-scrim" aria-hidden="true"></div>
 
@@ -43,7 +43,7 @@ $px = fn(string $name, string $alt = '', string $cls = '') => '<img class="px ' 
 
   <!-- ===== How it works (photo + connecting points) ===== -->
   <section class="photo-zone how" id="how">
-    <img class="bg-photo" src="assets/img/bg/bg-discman-md.webp" srcset="assets/img/bg/bg-discman-sm.webp 768w, assets/img/bg/bg-discman-md.webp 1280w, assets/img/bg/bg-discman.webp 1920w" sizes="100vw" alt="" loading="lazy" decoding="async" />
+    <img class="bg-photo" src="assets/img/bg/bg-discman-desk-md.webp" srcset="assets/img/bg/bg-discman-desk-sm.webp 768w, assets/img/bg/bg-discman-desk-md.webp 1280w, assets/img/bg/bg-discman-desk.webp 1920w" sizes="100vw" alt="" loading="lazy" decoding="async" />
     <div class="bg-scrim" aria-hidden="true"></div>
     <canvas class="idea-net" aria-hidden="true"></canvas>
     <div class="how-inner">

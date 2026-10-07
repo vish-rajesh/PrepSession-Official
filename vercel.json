@@ -4,7 +4,7 @@
     "api/index.php": {
       "runtime": "vercel-php@0.9.0",
       "maxDuration": 60,
-      "excludeFiles": "{assets/img/**,assets/vendor/**,assets/assetsimgs/**,deploy/**,data/**,_backup/**}"
+      "excludeFiles": "{assets/img/**,assets/vendor/**,deploy/**,data/**,_backup/**}"
     }
   },
   "routes": [
@@ -12,7 +12,7 @@
     { "src": "/assets/vendor/(.*)", "headers": { "Cache-Control": "public, max-age=31536000, immutable" }, "continue": true },
     { "src": "/assets/img/(.*)", "headers": { "Cache-Control": "public, max-age=86400" }, "continue": true },
 
-    { "src": "/(includes|data|deploy|_backup|assets/assetsimgs)(/.*)?", "dest": "/api/index.php?__path=/404" },
+    { "src": "/(includes|data|deploy|_backup)(/.*)?", "dest": "/api/index.php?__path=/404" },
     { "src": "/(.*/)?\\.[^/]*", "dest": "/api/index.php?__path=/404" },
     { "src": "/.*\\.(md|sh|ini|sqlite|sqlite-wal|sqlite-shm|log|json)", "dest": "/api/index.php?__path=/404" },
 

@@ -6,7 +6,7 @@ DirectoryIndex index.php
 <IfModule mod_rewrite.c>
   RewriteEngine On
   # Private directories: database, PHP includes, backups, original source images.
-  RewriteRule ^(data|includes|_backup|assets/assetsimgs)(/|$) - [F,L]
+  RewriteRule ^(data|includes|_backup)(/|$) - [F,L]
   # Dotfiles (.env, .git, ...), SQLite files, logs, and the local config.
   RewriteRule (^|/)\. - [F,L]
   RewriteRule \.(sqlite|sqlite-wal|sqlite-shm|sqlite-journal|log|md|sh|ini)$ - [F,L]

@@ -17,7 +17,7 @@ require __DIR__ . '/includes/header.php';
 ?>
 <div class="landing">
   <section class="photo-zone study-zone">
-    <img class="bg-photo" src="assets/img/bg/bg-books-md.webp" srcset="assets/img/bg/bg-books-sm.webp 768w, assets/img/bg/bg-books-md.webp 1280w, assets/img/bg/bg-books.webp 1920w" sizes="100vw" alt="" decoding="async" />
+    <img class="bg-photo" src="assets/img/bg/bg-desk-textbooks-md.webp" srcset="assets/img/bg/bg-desk-textbooks-sm.webp 768w, assets/img/bg/bg-desk-textbooks-md.webp 1280w, assets/img/bg/bg-desk-textbooks.webp 1920w" sizes="100vw" alt="" decoding="async" />
     <div class="bg-scrim" aria-hidden="true"></div>
     <canvas class="idea-net" aria-hidden="true"></canvas>
     <div class="gb-stack">
