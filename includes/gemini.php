@@ -171,9 +171,27 @@ function gemini_json(int $userId, string $kind, string $system, array $parts, ar
     throw $lastError ?? new AiException("The AI couldn't answer this time. Try again.", 502);
 }
 
+/**
+ * Seconds left before the host stops this request. Vercel ends functions at
+ * maxDuration (60 s in vercel.json), so AI calls must finish a little earlier
+ * to answer with a clear message instead of a bare platform error.
+ */
+function ai_seconds_left(): float
+{
+    $budget = ON_VERCEL ? 55.0 : 200.0;
+    $start = (float) ($_SERVER['REQUEST_TIME_FLOAT'] ?? microtime(true));
+    return $budget - (microtime(true) - $start);
+}
+
+const AI_TOO_LONG_MESSAGE = 'The AI needed more time than the server allows for this much material. Try shorter notes, or split the file into smaller parts.';
+
 /** @return array{0:int, 1:array, 2:?string} [status, decoded body, network error] */
 function gemini_post(string $model, array $body): array
 {
+    $left = ai_seconds_left();
+    if ($left < 8) {
+        throw new AiException(AI_TOO_LONG_MESSAGE, 504);
+    }
     $url = rtrim((string) config('GEMINI_API_BASE'), '/') . '/models/' . rawurlencode($model) . ':generateContent';
     $ch = curl_init($url);
     curl_setopt_array($ch, [
@@ -185,11 +203,14 @@ function gemini_post(string $model, array $body): array
         ],
         CURLOPT_POSTFIELDS     => json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE),
         CURLOPT_CONNECTTIMEOUT => 15,
-        CURLOPT_TIMEOUT        => 170,
+        CURLOPT_TIMEOUT        => (int) min(170, floor($left - 2)),
     ]);
     $raw = curl_exec($ch);
     $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
     $err = $raw === false ? curl_error($ch) : null;
+    if ($err !== null && curl_errno($ch) === CURLE_OPERATION_TIMEDOUT) {
+        throw new AiException(AI_TOO_LONG_MESSAGE, 504);
+    }
     if ($err !== null) {
         return [0, [], $err];
     }

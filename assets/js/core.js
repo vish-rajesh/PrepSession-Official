@@ -81,6 +81,20 @@
     return `Something went wrong (error ${status}). Refresh the page and try again.`;
   }
 
+  /**
+   * The message to show for a failed request. Our API sends a string; the host
+   * (e.g. Vercel, when a request is too big or runs too long) sends an object.
+   */
+  function errorText(data, status) {
+    const e = data && data.error;
+    if (typeof e === "string" && e) return e;
+    const detail = e && typeof e === "object" ? `${e.code || ""} ${e.message || ""}` : "";
+    if (/TIMEOUT/i.test(detail) || status === 504) return "That took longer than the server allows. Try shorter notes, or split a big file into smaller parts.";
+    if (/PAYLOAD_TOO_LARGE|TOO_LARGE/i.test(detail) || status === 413) return "That's too big to upload. Keep files under 4 MB in total, or split them into parts.";
+    const code = (detail.match(/\b[A-Z][A-Z_]{5,}\b/) || [])[0];
+    return failMessage(status) + (code ? ` (${code})` : "");
+  }
+
   async function handle(res) {
     let data = {};
     try {
@@ -89,7 +103,7 @@
       /* non-JSON */
     }
     if (!res.ok || data.ok === false) {
-      const msg = data.error || failMessage(res.status);
+      const msg = errorText(data, res.status);
       if (res.status === 401 && window.openAuthModal) window.openAuthModal(false);
       throw new ApiError(msg, res.status, data);
     }
@@ -142,7 +156,7 @@
             /* ignore */
           }
           if (xhr.status >= 200 && xhr.status < 300 && data.ok !== false) resolve(data);
-          else reject(new ApiError(data.error || failMessage(xhr.status), xhr.status, data));
+          else reject(new ApiError(errorText(data, xhr.status), xhr.status, data));
         };
         xhr.onerror = () => reject(new ApiError("Couldn't connect. Check your internet connection and try again.", 0));
         xhr.ontimeout = () => reject(new ApiError("The request timed out. Try again.", 0));
@@ -685,7 +699,7 @@
       });
       if (!res.ok || !(res.headers.get("Content-Type") || "").startsWith("audio/")) {
         const data = await res.json().catch(() => ({}));
-        throw new ApiError(data.error || "Voice unavailable.", res.status);
+        throw new ApiError(typeof data.error === "string" ? data.error : "AI voice isn't available right now. Your browser's own voice still works.", res.status);
       }
       const url = URL.createObjectURL(await res.blob());
       clips.set(key, url);
