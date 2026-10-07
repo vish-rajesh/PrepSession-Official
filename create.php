@@ -62,7 +62,7 @@ require __DIR__ . '/includes/header.php';
       <div class="callout warn mt-4">
         <ion-icon name="mail-outline"></ion-icon>
         <div>
-          <strong>Verify your email to generate with AI.</strong> We sent a link to <?= e($user['email']) ?>.
+          <strong>Confirm your email to generate with AI.</strong> We sent a link to <?= e($user['email']) ?>.
           Can't find it? Check spam, or <button type="button" class="link-btn" data-resend-verify>send it again</button>.
           You can still start from scratch or import while you wait.
         </div>
@@ -140,7 +140,7 @@ require __DIR__ . '/includes/header.php';
           <button type="submit" class="ui-btn ai lg block" id="generateBtn" <?= ($ctx['aiConfigured'] && !$needsVerify) || $guest ? '' : 'disabled' ?>>
             <ion-icon name="sparkles"></ion-icon> Generate deck
           </button>
-          <p class="hint center" id="quotaHint"><?= $guest ? 'You need a free account to generate' : ($needsVerify ? 'Verify your email to unlock AI generation' : ($ctx['aiConfigured'] ? $ctx['remaining'] . ' of ' . $ctx['limit'] . ' AI requests left today' : '')) ?></p>
+          <p class="hint center" id="quotaHint"><?= $guest ? 'You need a free account to generate' : ($needsVerify ? 'Confirm your email to unlock AI generation' : ($ctx['aiConfigured'] ? $ctx['remaining'] . ' of ' . $ctx['limit'] . ' AI requests left today' : '')) ?></p>
         </aside>
       </form>
     </section>
@@ -212,7 +212,7 @@ require __DIR__ . '/includes/header.php';
   <div class="gen-card" role="status" aria-live="polite">
     <div class="gen-orb"><ion-icon name="sparkles"></ion-icon></div>
     <h2 id="genStep">Reading your material…</h2>
-    <p class="soft small" id="genSub">This usually takes 15–60 seconds.</p>
+    <p class="soft small" id="genSub">This usually takes 15 to 60 seconds.</p>
     <div class="bar mt-4" id="genUploadBar" hidden><span style="width:0%"></span></div>
     <ol class="gen-steps" id="genSteps"></ol>
     <button class="ui-btn ghost sm mt-4" type="button" id="genCancel">Cancel</button>

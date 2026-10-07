@@ -1,5 +1,5 @@
 /**
- * FSRS-6 scheduler — JavaScript mirror of includes/fsrs.php (itself a port of
+ * FSRS-6 scheduler: JavaScript mirror of includes/fsrs.php (itself a port of
  * py-fsrs, MIT © 2022 Open Spaced Repetition). Used to label the rating
  * buttons with their next intervals and to schedule guests' cards locally.
  * The server is the source of truth for signed-in users.

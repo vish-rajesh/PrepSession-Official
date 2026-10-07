@@ -1,6 +1,6 @@
 <?php
 /**
- * Gemini client (REST, no SDK) — server-side only, so the API key is never
+ * Gemini client (REST, no SDK), server-side only, so the API key is never
  * exposed to the browser.
  *
  *  - Structured JSON output via generationConfig.responseJsonSchema.
@@ -41,6 +41,9 @@ function ai_quota_remaining(int $userId): int
 
 /** Throw if AI can't be used right now (not configured / out of quota). */
 /** Should AI features be offered to this account? (Pages hide AI buttons when not.) */
+/** What learners see when the AI setup itself is broken (details are only shown in development). */
+const AI_DOWN_MESSAGE = "AI features aren't working right now. Everything else still works, so try AI again later.";
+
 function ai_allowed_for(?array $user): bool
 {
     return $user !== null && ai_configured() && (user_is_verified($user) || (int) config('AI_UNVERIFIED_LIMIT') > 0);
@@ -52,7 +55,7 @@ function ai_assert_available(int $userId): void
         throw new AiException(
             is_dev()
                 ? 'AI is not set up yet. Copy config.local.example.php to config.local.php and paste your Gemini API key.'
-                : 'AI features are not available right now.',
+                : "AI features aren't available right now. Everything else still works, so carry on and try AI again later.",
             503
         );
     }
@@ -61,10 +64,10 @@ function ai_assert_available(int $userId): void
     $verified = db()->prepare('SELECT email_verified_at FROM users WHERE id = ?');
     $verified->execute([$userId]);
     if (!$verified->fetchColumn() && ai_usage_today($userId) >= (int) config('AI_UNVERIFIED_LIMIT')) {
-        throw new AiException('Verify your email to use AI features: check your inbox for the link (or resend it from the banner at the top of the page).', 403);
+        throw new AiException('Confirm your email to unlock AI features. Open the link we emailed you, or send a new one from the banner at the top of the page.', 403);
     }
     if (ai_quota_remaining($userId) <= 0) {
-        throw new AiException("You've reached today's AI limit (" . config('AI_DAILY_LIMIT') . ' requests). It resets over the next 24 hours.', 429);
+        throw new AiException("You've used today's " . config('AI_DAILY_LIMIT') . ' AI requests. More unlock over the next 24 hours. Everything that works without AI is still yours to use.', 429);
     }
 }
 
@@ -94,7 +97,7 @@ function gemini_json(int $userId, string $kind, string $system, array $parts, ar
     if ($userId > 0) {
         ai_assert_available($userId);
     } elseif (!ai_configured()) {
-        throw new AiException('AI features are not available right now.', 503);
+        throw new AiException("AI features aren't available right now. Try again later.", 503);
     }
 
     $models = array_values(array_unique(array_filter([
@@ -126,7 +129,7 @@ function gemini_json(int $userId, string $kind, string $system, array $parts, ar
             [$status, $res, $netError] = gemini_post($model, $body);
 
             if ($netError !== null) {
-                $lastError = new AiException('Could not reach the AI service (' . $netError . '). Check your internet connection.', 502);
+                $lastError = new AiException("Couldn't reach the AI. Check your internet connection and try again.", 502);
                 break; // try the next model
             }
             if ($status === 200) {
@@ -145,10 +148,10 @@ function gemini_json(int $userId, string $kind, string $system, array $parts, ar
             $statusText = (string) ($res['error']['status'] ?? '');
 
             if ($status === 400 && (stripos($message, 'API key') !== false || $statusText === 'INVALID_ARGUMENT' && stripos($message, 'key') !== false)) {
-                throw new AiException('Your Gemini API key was rejected. Double-check GEMINI_API_KEY in config.local.php.', 502);
+                throw new AiException(is_dev() ? 'Your Gemini API key was rejected. Double-check GEMINI_API_KEY in config.local.php.' : AI_DOWN_MESSAGE, 502);
             }
             if ($status === 403) {
-                throw new AiException('This Gemini API key does not have permission to use the model. Check the key in Google AI Studio.', 502);
+                throw new AiException(is_dev() ? 'This Gemini API key does not have permission to use the model. Check the key in Google AI Studio.' : AI_DOWN_MESSAGE, 502);
             }
             if ($status === 400 && $useSchema && preg_match('/schema|responseJsonSchema|response_json_schema|Unknown name/i', $message)) {
                 $useSchema = false; // retry once in plain JSON mode
@@ -156,16 +159,16 @@ function gemini_json(int $userId, string $kind, string $system, array $parts, ar
             }
             if (in_array($status, [404, 429, 500, 503, 504], true)) {
                 $lastError = match ($status) {
-                    404 => new AiException("The AI model \"$model\" is not available. Set GEMINI_MODEL in config.local.php to a current model.", 502),
-                    429 => new AiException('The AI is rate-limited right now (too many requests on this API key). Wait a minute and try again.', 429),
-                    default => new AiException('The AI service is overloaded. Please try again in a moment.', 503),
+                    404 => new AiException(is_dev() ? "The AI model \"$model\" is not available. Set GEMINI_MODEL in config.local.php to a current model." : AI_DOWN_MESSAGE, 502),
+                    429 => new AiException('The AI is getting a lot of requests right now. Wait a minute, then try again.', 429),
+                    default => new AiException('The AI is busy right now. Wait a moment, then try again.', 503),
                 };
                 break; // try the fallback model
             }
-            throw new AiException('The AI request failed' . ($message !== '' ? ': ' . $message : " (HTTP $status)."), 502);
+            throw new AiException(is_dev() ? 'The AI request failed' . ($message !== '' ? ': ' . $message : " (HTTP $status).") : "The AI couldn't answer this time. Try again.", 502);
         }
     }
-    throw $lastError ?? new AiException('The AI request failed.', 502);
+    throw $lastError ?? new AiException("The AI couldn't answer this time. Try again.", 502);
 }
 
 /** @return array{0:int, 1:array, 2:?string} [status, decoded body, network error] */
@@ -197,11 +200,11 @@ function gemini_post(string $model, array $body): array
 function gemini_extract_json(array $res): array
 {
     if (!empty($res['promptFeedback']['blockReason'])) {
-        throw new AiException("The AI declined to process this content ({$res['promptFeedback']['blockReason']}). Try different material.", 422);
+        throw new AiException("The AI couldn't work with this material. Try different notes or a smaller part of them.", 422);
     }
     $cand = $res['candidates'][0] ?? null;
     if (!$cand) {
-        throw new AiException('The AI returned an empty response. Please try again.', 502);
+        throw new AiException('The AI sent back an empty answer. Try again.', 502);
     }
     $finish = $cand['finishReason'] ?? 'STOP';
     $text = '';
@@ -211,17 +214,31 @@ function gemini_extract_json(array $res): array
         }
     }
     if (in_array($finish, ['SAFETY', 'RECITATION', 'PROHIBITED_CONTENT', 'BLOCKLIST', 'SPII'], true)) {
-        throw new AiException("The AI stopped because of a content filter ($finish). Try rephrasing or using different notes.", 422);
+        throw new AiException("The AI's safety filter stopped this request. Try rewording it or using different notes.", 422);
     }
 
     $json = json_decode(strip_json_fences($text), true);
     if (!is_array($json)) {
         if ($finish === 'MAX_TOKENS') {
-            throw new AiException('The AI response was too long and got cut off. Ask for fewer items or use shorter notes.', 422);
+            throw new AiException('The AI ran out of room before it finished. Ask for fewer items or use shorter notes.', 422);
         }
-        throw new AiException('The AI returned something unexpected. Please try again.', 502);
+        throw new AiException("The AI's answer came back garbled. Try again.", 502);
     }
-    return $json;
+    return ai_strip_dashes($json);
+}
+
+/**
+ * The model is told not to use em-dashes; this catches any that slip through
+ * so learners only ever see commas, colons and full stops.
+ */
+function ai_strip_dashes(array $data): array
+{
+    array_walk_recursive($data, function (&$v) {
+        if (is_string($v) && str_contains($v, "\u{2014}")) {
+            $v = preg_replace(['/\s*\x{2014}\s*(?=[\]\)}.,;:!?]|$)/u', '/(\S)\s*\x{2014}\s*/u', '/\x{2014}\s*/u'], ['', '$1, ', ''], $v) ?? $v;
+        }
+    });
+    return $data;
 }
 
 function strip_json_fences(string $text): string

@@ -25,9 +25,9 @@ $body = require_post_csrf();
 $name = (string) ($body['name'] ?? '');
 if (!isset(STORE_NAMES[$name])) json_error('Unknown store.', 404);
 $value = $body['value'] ?? '';
-if (!is_string($value) || strlen($value) > STORE_NAMES[$name]) json_error('That is too much to save here.', 413);
-if ($value !== '' && !is_array(json_decode($value, true))) json_error('Invalid data.', 422);
-if (!rate_limit_hit('store:' . $userId, 60, 60)) json_error('Saving too often — slow down a little.', 429);
+if (!is_string($value) || strlen($value) > STORE_NAMES[$name]) json_error("That's too much to save in one go. Try saving less.", 413);
+if ($value !== '' && !is_array(json_decode($value, true))) json_error("That couldn't be saved. Refresh the page and try again.", 422);
+if (!rate_limit_hit('store:' . $userId, 60, 60)) json_error("You're saving very quickly. Wait a few seconds, then try again.", 429);
 
 db()->prepare("INSERT INTO user_store (user_id, name, value, updated_at) VALUES (?, ?, ?, ?)
                ON CONFLICT(user_id, name) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at")

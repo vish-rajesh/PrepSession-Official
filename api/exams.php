@@ -16,7 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         json_response(['ok' => true, 'exams' => exams_upcoming($userId, $tz)]);
     }
     $exam = exam_find($userId, (int) ($_GET['id'] ?? 0));
-    if (!$exam) json_error('Exam not found.', 404);
+    if (!$exam) json_error("We couldn't find that exam. It may have been deleted.", 404);
     if ($action === 'get') {
         json_response(['ok' => true, 'exam' => exam_public($userId, $exam, $tz)]);
     }
@@ -46,8 +46,8 @@ $fields = static function (array $in, bool $partial) use ($userId, $tz): array {
         $date = (string) ($in['exam_date'] ?? '');
         $dt = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
         if (!$dt || $dt->format('Y-m-d') !== $date) json_error('Pick a valid exam date.', 422);
-        if (exam_days_left($date, $tz) < 0) json_error('The exam date is in the past.', 422);
-        if (exam_days_left($date, $tz) > 400) json_error('Pick a date within about a year.', 422);
+        if (exam_days_left($date, $tz) < 0) json_error('That date has already passed. Pick the date of your upcoming exam.', 422);
+        if (exam_days_left($date, $tz) > 400) json_error('Pick a date within the next year.', 422);
         $out['exam_date'] = $date;
     }
     if (!$partial || array_key_exists('deck_ids', $in)) {
@@ -79,7 +79,7 @@ switch ($action) {
 
     case 'update':
         $exam = exam_find($userId, (int) ($body['id'] ?? 0));
-        if (!$exam) json_error('Exam not found.', 404);
+        if (!$exam) json_error("We couldn't find that exam. It may have been deleted.", 404);
         $f = $fields(is_array($body['fields'] ?? null) ? $body['fields'] : [], true);
         if ($f) {
             $sets = implode(', ', array_map(fn($k) => "$k = ?", array_keys($f)));

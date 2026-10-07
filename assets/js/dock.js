@@ -1,6 +1,6 @@
 /**
  * Study tools dock: index-card tabs on the right edge of every page that open
- * Win98-style windows — Music (Spotify), Sticky notes, Read aloud, Scratchpad
+ * Win98-style windows: Music (Spotify), Sticky notes, Read aloud, Scratchpad
  * and Accessibility.
  *
  * Windows remember whether they were open and where they sat, so they follow
@@ -463,12 +463,19 @@
   // Read aloud: selection, pasted text or the whole page; voice + speed
   // ===========================================================================
   function selectionText() {
-    const s = window.getSelection ? String(window.getSelection()) : "";
-    return s.trim();
+    const sel = window.getSelection ? window.getSelection() : null;
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return "";
+    // Typeset math is read from its source (e.g. "x squared"), not its rendered glyphs.
+    const box = document.createElement("div");
+    for (let i = 0; i < sel.rangeCount; i++) box.appendChild(sel.getRangeAt(i).cloneContents());
+    if (!box.querySelector(".math, .katex, sup.math-sup")) return String(sel).trim();
+    box.querySelectorAll(".katex").forEach((k) => { if (!k.closest(".math")) k.remove(); }); // part of a formula: skip the glyphs
+    const spoken = PS.math.speakNode(box);
+    return (spoken.textContent || "").replace(/\s+/g, " ").trim();
   }
   function pageText() {
     const main = document.querySelector("main") || document.body;
-    const clone = main.cloneNode(true);
+    const clone = PS.math.speakNode(main);
     clone.querySelectorAll("script, style, nav, button, select, textarea, input, [aria-hidden='true'], .dock, .dock-win, .sticky-pin, .sr-only").forEach((n) => n.remove());
     return (clone.innerText || clone.textContent || "").replace(/\n{2,}/g, "\n").trim();
   }

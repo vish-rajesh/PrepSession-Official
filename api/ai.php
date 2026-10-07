@@ -26,13 +26,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 // An oversized multipart upload arrives with empty $_POST/$_FILES (post_max_size).
 if (empty($_POST) && empty($_FILES) && (int) ($_SERVER['CONTENT_LENGTH'] ?? 0) > 0
     && str_starts_with((string) ($_SERVER['CONTENT_TYPE'] ?? ''), 'multipart/')) {
-    json_error('Upload too large for this server (post_max_size in php.ini). Try fewer or smaller files.', 413);
+    json_error('Those files are too big to upload together. Try fewer or smaller files.', 413);
 }
 
 $body   = require_post_csrf();
 $action = (string) ($body['action'] ?? '');
 
-// AI calls can take a while — release the session lock so the user's other tabs keep working.
+// AI calls can take a while: release the session lock so the user's other tabs keep working.
 session_write_close();
 set_time_limit(200);
 
@@ -65,11 +65,11 @@ try {
 
         case 'more':
             $deck = deck_full($userId, (int) ($body['deck_id'] ?? 0));
-            if (!$deck) json_error('Deck not found.', 404);
+            if (!$deck) json_error("We couldn't find that deck. It may have been deleted.", 404);
             $kind = in_array($body['kind'] ?? '', ['flash', 'quiz', 'cloze', 'mindmap'], true) ? $body['kind'] : 'flash';
             $existing = match ($kind) {
                 // Mind maps only use these as source material when the deck has no notes.
-                'mindmap' => array_map(fn($c) => $c['front'] . ' — ' . $c['back'], array_merge($deck['cards'], $deck['quiz'])),
+                'mindmap' => array_map(fn($c) => $c['front'] . ': ' . $c['back'], array_merge($deck['cards'], $deck['quiz'])),
                 'quiz'  => array_column($deck['quiz'], 'front'),
                 'cloze' => array_column($deck['cloze'], 'text'),
                 default => array_column($deck['cards'], 'front'),
@@ -97,7 +97,7 @@ try {
             $back = clean_text($body['back'] ?? '', 2000);
             if (!empty($body['card_id'])) {
                 $card = card_find($userId, (int) $body['card_id']);
-                if (!$card) json_error('Card not found.', 404);
+                if (!$card) json_error("We couldn't find that card. It may have been deleted.", 404);
                 $front = $card['front'];
                 $back = $card['back'];
                 $body['deck_id'] = $card['deck_id'];
@@ -108,7 +108,7 @@ try {
 
         case 'fix_card':
             $card = card_find($userId, (int) ($body['card_id'] ?? 0));
-            if (!$card) json_error('Card not found.', 404);
+            if (!$card) json_error("We couldn't find that card. It may have been deleted.", 404);
             $context = deck_source_text($userId, ['deck_id' => $card['deck_id']], 20000);
             json_response(['ok' => true, 'result' => ai_fix_card($userId, $card['front'], $card['back'], $context), 'remaining' => ai_quota_remaining($userId)]);
 
@@ -158,6 +158,21 @@ try {
         case 'worked':
             json_response(['ok' => true, 'result' => ai_worked_examples($userId, study_material($userId, $body), clean_text($body['topic'] ?? '', 200)), 'remaining' => ai_quota_remaining($userId)]);
 
+        case 'profile':
+            // A deck's study profile is worked out once and saved; it's redone only when
+            // the deck changes a lot (see deck_profile_signature).
+            $deck = deck_full($userId, (int) ($body['deck_id'] ?? 0));
+            if (!$deck) json_error("We couldn't find that deck. It may have been deleted.", 404);
+            $sig = deck_profile_signature($deck['title'], $deck['subject'], count($deck['cards']) + count($deck['quiz']), mb_strlen($deck['notes']));
+            if ($deck['profile'] && ($deck['profile']['sig'] ?? '') === $sig) {
+                json_response(['ok' => true, 'profile' => $deck['profile'], 'cached' => true]);
+            }
+            if (!$deck['cards'] && !$deck['quiz'] && trim($deck['notes'] . $deck['summary']) === '') json_error('This deck is empty. Add notes or a few cards first.', 422);
+            $profile = ai_study_profile($userId, $deck) + ['sig' => $sig];
+            db()->prepare('UPDATE decks SET profile_json = ? WHERE id = ? AND user_id = ?')
+                ->execute([json_encode($profile, JSON_UNESCAPED_UNICODE), $deck['id'], $userId]);
+            json_response(['ok' => true, 'profile' => $profile, 'remaining' => ai_quota_remaining($userId)]);
+
         case 'hints':
             // Cached on the card: a card's hints cost one AI call, ever (cleared when the card is edited).
             $card = !empty($body['card_id']) ? card_find($userId, (int) $body['card_id']) : null;
@@ -195,7 +210,7 @@ try {
             foreach (array_slice(array_map('intval', is_array($body['card_ids'] ?? null) ? $body['card_ids'] : []), 0, 8) as $id) {
                 if ($c = card_find($userId, $id)) $cards[] = ['id' => (int) $c['id'], 'front' => $c['front'], 'back' => $c['back'], 'deck_id' => (int) $c['deck_id']];
             }
-            if (!$cards) json_error('No missed cards to re-test.', 422);
+            if (!$cards) json_error('There are no missed cards to test again.', 422);
             $context = study_material($userId, ['deck_ids' => array_values(array_unique(array_column($cards, 'deck_id')))], 20000, false);
             json_response(['ok' => true, 'items' => ai_variants($userId, $cards, $context), 'remaining' => ai_quota_remaining($userId)]);
 
@@ -216,7 +231,7 @@ Answer (already shown to the student): $b" : "
 
         case 'debrief':
             $summary = session_debrief_data($userId, (int) ($body['session_id'] ?? 0));
-            if ($summary === null) json_error('Session not found.', 404);
+            if ($summary === null) json_error("We couldn't find that study session.", 404);
             json_response(['ok' => true, 'result' => ai_session_debrief($userId, $summary), 'remaining' => ai_quota_remaining($userId)]);
 
         case 'grade':
@@ -287,7 +302,7 @@ function session_debrief_data(int $userId, int $sessionId): ?string
         foreach ($stats['methods'] as $k => $sec) if (is_numeric($sec) && $sec > 30) $m[] = $k . ' ' . round($sec / 60) . 'm';
         if ($m) $lines[] = 'Time by method: ' . implode(', ', $m);
     }
-    foreach (['typed' => 'Typed answers', 'elaborate' => 'Elaboration', 'contrast' => 'Contrast', 'spoterror' => 'Spot the error', 'sketch' => 'Sketch', 'worked' => 'Worked examples', 'warmup' => 'Warm-up', 'pretest' => 'Pre-test', 'mock' => 'Mock exam', 'exit' => 'Exit ticket', 'hints' => 'Hints used', 'variants' => 'Re-test from a new angle'] as $k => $label) {
+    foreach (['typed' => 'Typed answers', 'elaborate' => 'Elaboration', 'contrast' => 'Contrast', 'spoterror' => 'Spot the error', 'sketch' => 'Sketch', 'worked' => 'Worked examples', 'warmup' => 'Warm-up', 'pretest' => 'Pre-test', 'mock' => 'Mock exam', 'exit' => 'Wrap-up', 'hints' => 'Hints used', 'variants' => 'Re-test from a new angle'] as $k => $label) {
         if (isset($stats[$k]) && (is_array($stats[$k]) || is_numeric($stats[$k]))) $lines[] = $label . ': ' . mb_substr(json_encode($stats[$k], JSON_UNESCAPED_UNICODE), 0, 300);
     }
     $r = db()->prepare("SELECT c.front, c.back, c.kind, r.rating, r.confidence FROM reviews r JOIN cards c ON c.id = r.card_id

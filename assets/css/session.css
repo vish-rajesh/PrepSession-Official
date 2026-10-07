@@ -1,5 +1,5 @@
 /* =============================================================
-   session.css — study session setup + runner + method workspaces
+   session.css: study session setup + runner + method workspaces
    ============================================================= */
 
 /* ---------------- Setup ---------------- */
@@ -518,3 +518,13 @@ html[data-theme="dark"] .hint-n, html[data-theme="dark"] .hint-note { color: #cf
 .why-wrong { margin-top: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; border-left: 3px solid var(--brand); background: var(--surface-2); border-radius: 0 var(--r-sm) var(--r-sm) 0; font-size: 0.92rem; }
 .why-rule { font-weight: 600; color: var(--brand-strong); }
 html[data-theme="dark"] .why-rule { color: var(--brand); }
+
+/* "Tailored to your topic": Gemini's read of the deck and how the plan adapts (session.js drawTopic). */
+.topic-card { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border-radius: var(--r-md); background: var(--brand-tint); border: 1px solid var(--line); }
+.topic-card p { margin-top: 3px; }
+.topic-card .why-btn { flex-shrink: 0; }
+.topic-icon { flex-shrink: 0; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: var(--surface); color: var(--brand); font-size: 1.2rem; border: 1px solid var(--line); }
+.topic-card.is-reading { align-items: center; background: var(--surface-2); }
+.topic-card.is-reading > ion-icon { color: var(--brand); animation: topic-pulse 1.2s ease-in-out infinite; }
+@keyframes topic-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .topic-card.is-reading > ion-icon { animation: none; } }

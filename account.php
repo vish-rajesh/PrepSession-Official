@@ -41,7 +41,7 @@ require __DIR__ . '/includes/header.php';
             <div class="field"><label for="pEmail">Email</label><input id="pEmail" name="email" type="email" class="input" value="<?= e($user['email']) ?>" required />
               <?php if (user_is_verified($user)): ?><span class="hint ok-text"><ion-icon name="checkmark-circle" aria-hidden="true"></ion-icon> Verified</span>
               <?php else: ?><span class="hint">Not verified yet. <button type="button" class="link-btn" data-resend-verify>Resend the verification email</button></span><?php endif; ?>
-              <span class="hint">Changing your email sends a new verification link to the new address.</span></div>
+              <span class="hint">If you change your email, we'll send a confirmation link to the new address.</span></div>
           </div>
           <div class="row between"><span class="hint">Member since <?= e(gmdate('F Y', strtotime($user['created_at'] . ' UTC'))) ?></span><button class="ui-btn primary" type="submit">Save profile</button></div>
         </form>
@@ -78,7 +78,7 @@ require __DIR__ . '/includes/header.php';
               <select id="newCards" name="new_cards_per_day" class="select">
                 <?php foreach ([5, 10, 20, 30, 50, 100] as $n): ?><option value="<?= $n ?>" <?= $prefs['new_cards_per_day'] === $n ? 'selected' : '' ?>><?= $n ?></option><?php endforeach; ?>
               </select>
-              <span class="hint">How many unseen cards spaced review introduces daily.</span>
+              <span class="hint">How many brand-new cards Spaced review adds each day.</span>
             </div>
             <div class="field">
               <label for="theme">Appearance</label>
@@ -130,7 +130,7 @@ require __DIR__ . '/includes/header.php';
             <div>
               <div class="row between small"><span>Requests today</span><strong><?= $aiUsed ?> / <?= $aiLimit ?></strong></div>
               <div class="bar mt-2"><span style="width:<?= min(100, (int) round($aiUsed / max(1, $aiLimit) * 100)) ?>%"></span></div>
-              <p class="hint mt-2">Each deck generation, gap analysis, Feynman review, or explanation counts as one request. The limit rolls over across 24 hours.</p>
+              <p class="hint mt-2">Each deck generation, gap analysis, Feynman review, or explanation counts as one request. Each request frees up again 24 hours after you use it.</p>
             </div>
           <?php elseif (is_dev()): ?>
             <div class="callout warn"><ion-icon name="key-outline"></ion-icon><div>Copy <code>config.local.example.php</code> to <code>config.local.php</code> and paste your Gemini API key (free from <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>).</div></div>
@@ -170,7 +170,7 @@ require __DIR__ . '/includes/header.php';
       const fd = new FormData(e.target);
       try {
         const res = await api.post("api/auth.php", { action: "profile", username: fd.get("username"), email: fd.get("email") });
-        if (res.verify_sent) { toast("Saved. We sent a verification link to your new email.", "success"); setTimeout(() => location.reload(), 1200); }
+        if (res.verify_sent) { toast("Saved. Check your new inbox for a confirmation link.", "success"); setTimeout(() => location.reload(), 1200); }
         else toast("Profile saved.", "success");
       } catch (err) {
         toast(err.message, "error");
@@ -223,7 +223,7 @@ require __DIR__ . '/includes/header.php';
     $("#passwordForm").addEventListener("submit", async (e) => {
       e.preventDefault();
       const cur = $("#curPw").value, nw = $("#newPw").value, nw2 = $("#newPw2").value;
-      if (nw.length < 8) return toast("New password must be at least 8 characters.", "warn");
+      if (nw.length < 8) return toast("Use at least 8 characters for your new password.", "warn");
       if (nw !== nw2) return toast("The new passwords don't match.", "warn");
       try {
         await api.post("api/auth.php", { action: "password", current: cur, new: nw });

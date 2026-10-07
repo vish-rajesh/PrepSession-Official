@@ -16,7 +16,7 @@ $user = current_user();
 if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $action = (string) ($_GET['action'] ?? 'status');
     if ($action === 'voices') {
-        if (!$user || !voice_configured()) json_error('Voice is not available.', $user ? 503 : 401);
+        if (!$user || !voice_configured()) json_error("AI voice isn't available. Your browser's own voice still works.", $user ? 503 : 401);
         try {
             json_response(['ok' => true, 'voices' => voice_list(), 'default' => (string) config('ELEVENLABS_VOICE_ID')]);
         } catch (VoiceException $e) {
@@ -32,13 +32,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 }
 
 if ($user === null) {
-    json_error('Please log in to use AI voices.', 401);
+    json_error('Log in to use AI voices.', 401);
 }
 if (!voice_configured()) {
-    json_error('AI voice is not set up on this server.', 503);
+    json_error("AI voice isn't available. Your browser's own voice still works.", 503);
 }
 if (!user_is_verified($user)) {
-    json_error('Verify your email to use AI voices. Your browser\'s voice works in the meantime.', 403, ['fallback' => true]);
+    json_error('Confirm your email to use AI voices. Your browser\'s own voice works until then.', 403, ['fallback' => true]);
 }
 $userId = (int) $user['id'];
 $body = require_post_csrf();

@@ -61,7 +61,7 @@ if ($session) {
     $calibrationNote = null;
     if ($sure && (int) $sure['n'] >= 3) {
         $p = $sure['c'] / $sure['n'];
-        $calibrationNote = $p >= 0.85 ? 'Well calibrated: when you felt sure, you were almost always right.'
+        $calibrationNote = $p >= 0.85 ? 'Your confidence matched your results: when you felt sure, you were almost always right.'
             : ($p >= 0.6 ? 'A little overconfident: some answers you felt sure about were wrong. Those are worth a second look.'
             : 'Overconfident: many answers you were sure about were wrong. Feeling familiar isn\'t the same as knowing; those cards come back sooner now.');
     }
@@ -122,7 +122,7 @@ if ($session) {
     <div class="recap-stats">
       <div class="stat"><span class="stat-label"><ion-icon name="time-outline"></ion-icon> Focus time</span><span class="stat-value"><?= fmt_minutes(max(1, $minutes)) ?></span><span class="stat-sub"><?= (int) $session['planned_min'] ? 'planned ' . fmt_minutes((int) $session['planned_min']) : 'open-ended' ?></span></div>
       <div class="stat"><span class="stat-label"><ion-icon name="albums-outline"></ion-icon> Cards reviewed</span><span class="stat-value"><?= (int) $session['cards_reviewed'] ?></span><span class="stat-sub"><?= (int) ($stats['again'] ?? 0) ?> marked "again"</span></div>
-      <div class="stat"><span class="stat-label"><ion-icon name="checkmark-done-outline"></ion-icon> Accuracy</span><span class="stat-value"><?= $accuracy !== null ? $accuracy . '%' : '—' ?></span><span class="stat-sub"><?= $answered ? $session['correct'] . ' / ' . $answered . ' answers' : 'no graded answers' ?></span></div>
+      <div class="stat"><span class="stat-label"><ion-icon name="checkmark-done-outline"></ion-icon> Accuracy</span><span class="stat-value"><?= $accuracy !== null ? $accuracy . '%' : 'None' ?></span><span class="stat-sub"><?= $answered ? $session['correct'] . ' / ' . $answered . ' answers' : 'no graded answers' ?></span></div>
       <div class="stat"><span class="stat-label"><ion-icon name="list-outline"></ion-icon> Tasks</span><span class="stat-value"><?= (int) $session['tasks_done'] ?>/<?= max(1, (int) $session['tasks_total']) ?></span><span class="stat-sub"><?= $createdTotal ? $createdTotal . ' items created' : 'completed' ?></span></div>
     </div>
   </section>
@@ -214,7 +214,7 @@ if ($session) {
   <div class="grid cols-2 mt-4">
     <?php if ($exit): ?>
     <section class="panel">
-      <div class="panel-head"><h2><ion-icon name="flag-outline"></ion-icon> Your exit ticket</h2></div>
+      <div class="panel-head"><h2><ion-icon name="flag-outline"></ion-icon> Your wrap-up</h2></div>
       <div class="panel-body stack">
         <?php if (!empty($exit['learned']) && is_array($exit['learned'])): ?>
           <ul class="bullets"><?php foreach ($exit['learned'] as $l): if (!is_string($l)) continue; ?><li><?= e($l) ?></li><?php endforeach; ?></ul>
@@ -413,7 +413,7 @@ if ($session) {
       const tiles = [
         ["time-outline", "Focus time", fmtMin(Math.max(1, s.active_sec / 60))],
         ["albums-outline", "Cards reviewed", String(s.cards_reviewed || 0)],
-        ["checkmark-done-outline", "Accuracy", answered ? Math.round((s.correct / answered) * 100) + "%" : "—"],
+        ["checkmark-done-outline", "Accuracy", answered ? Math.round((s.correct / answered) * 100) + "%" : "None"],
         ["list-outline", "Tasks", `${s.tasks_done || 0}/${s.tasks_total || 0}`],
       ];
       const box = document.getElementById("localStats");
@@ -431,7 +431,7 @@ if ($session) {
     const { el, icon } = PS;
     const out = box.querySelector(".debrief-out");
     const go = box.querySelector("[data-debrief-go]");
-    const METHOD = { flashcards: "Flashcards", quiz: "Quiz", blurt: "Brain dump", feynman: "Feynman", cloze: "Fill the blanks", mindmap: "Mind map", elaborate: "Ask why", contrast: "Tell them apart", spot_error: "Spot the error", sketch: "Sketch it", worked: "Worked examples" };
+    const METHOD = { flashcards: "Flashcards", quiz: "Self-Quizzing", blurt: "Speed Notes", feynman: "Feynman Technique", cloze: "Fill in the Blanks", mindmap: "Mind Mapping", elaborate: "Why & How", contrast: "Tell Them Apart", spot_error: "Spot the Error", sketch: "Sketch It", worked: "Worked Examples" };
     go.addEventListener("click", async () => {
       go.classList.add("is-loading");
       try {

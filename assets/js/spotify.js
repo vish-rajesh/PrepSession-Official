@@ -99,7 +99,7 @@
     const data = await res.json().catch(() => null);
     if (res.ok) return data;
     const reason = (data && data.error && (data.error.reason || "")) || "";
-    const msg = (data && data.error && data.error.message) || `Spotify error ${res.status}`;
+    const msg = (data && data.error && data.error.message) || `Spotify had a problem (error ${res.status}). Try again.`;
     if (res.status === 401) store.remove(KEY);
     throw new SpotifyError(msg, res.status, reason);
   }
@@ -107,7 +107,7 @@
     if (e.reason === "PREMIUM_REQUIRED" || (e.status === 403 && /premium/i.test(e.message))) return "Spotify only lets Premium accounts control playback from other apps. You can still open your playlists in the player above.";
     if (e.reason === "NO_ACTIVE_DEVICE" || e.status === 404) return "Nothing's playing yet. Open Spotify on your phone or computer, start any song, then try again.";
     if (e.status === 403 && /registered/i.test(e.message)) return "This Spotify account isn't on the app's user list yet. Ask the site owner to add you in the Spotify dashboard.";
-    if (e.status === 429) return "Spotify is rate-limiting us. Give it a minute.";
+    if (e.status === 429) return "Spotify is getting too many requests. Wait a minute, then try again.";
     if (e.status === 401) return "Spotify signed you out. Connect again.";
     return e.message || "Spotify didn't respond.";
   }

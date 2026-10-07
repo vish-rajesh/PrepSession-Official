@@ -200,7 +200,7 @@
       ...lines.map((l, i) => el("div", { class: "exit-line" }, el("span", { class: "exit-num" }, String(i + 1)), l)),
       el("div", { class: "field mt-2" }, el("label", null, icon("help-circle-outline"), " What's still fuzzy?"), fuzzy,
         el("span", { class: "hint" }, "Naming it now means you can start there next time.")),
-      el("div", { class: "row end" }, el("button", { type: "button", class: "ui-btn primary", onclick: () => save(false) }, icon("checkmark"), "Save exit ticket")));
+      el("div", { class: "row end" }, el("button", { type: "button", class: "ui-btn primary", onclick: () => save(false) }, icon("checkmark"), "Save my wrap-up")));
     lines.concat(fuzzy).forEach((inp, i, all) => inp.addEventListener("keydown", (e) => {
       if (e.key === "Enter") {
         e.preventDefault();
@@ -224,7 +224,7 @@
       ctx.changed();
       const f = fuzzy.value.trim();
       form.replaceWith(el("div", { class: "panel pad stack" },
-        el("div", { class: "row" }, icon("checkmark-circle", "ok-text"), el("strong", null, "Exit ticket saved")),
+        el("div", { class: "row" }, icon("checkmark-circle", "ok-text"), el("strong", null, "Wrap-up saved")),
         el("ul", { class: "bullets" }, learned.map((l) => el("li", null, l))),
         f ? el("div", { class: "callout" }, icon("flag-outline"), el("div", null, el("strong", null, "Still fuzzy: "), f,
           el("div", { class: "small soft" }, ctx.loggedIn ? "Next time you study this, it's suggested as your goal." : "Start your next session there."))) : null,
@@ -253,7 +253,7 @@
     let turn = 0;
 
     if (!pool.length) {
-      PS.add(root, el("div", { class: "panel empty" }, icon("bulb-outline"), el("h3", null, "No cards to elaborate on"),
+      PS.add(root, el("div", { class: "panel empty" }, icon("bulb-outline"), el("h3", null, "No cards to explain yet"),
         el("p", null, "Why & How works with your flashcards. Add a few and they'll show up here.")), K.quickAddCard(ctx, (cards) => { pool.push(...cards); queue.push(...cards); draw(); }), el("div", { class: "row end" }, K.nextBtn(ctx)));
       return { el: root };
     }
@@ -456,7 +456,7 @@
         return false;
       };
       PS.add(root, el("div", { class: "row between" }, el("div", { class: "concept-pills" }, names.map((n, j) => el("span", { class: "concept-pill lane-" + j }, n))),
-        el("span", { class: "hint" }, "Which one is it? Keys 1–" + cols.length)), stage, lanes);
+        el("span", { class: "hint" }, "Which one is it? Keys 1-" + cols.length)), stage, lanes);
       show();
     }
 
@@ -646,7 +646,7 @@
         root.innerHTML = "";
         const it = items[i];
         if (!it) {
-          PS.add(root, K.doneCard(`${right} of ${items.length} judged correctly`, "Checking claims against what you know, and fixing the wrong ones, is retrieval with a twist.", [K.nextBtn(ctx)]));
+          PS.add(root, K.doneCard(`${right} of ${items.length} judged correctly`, "Checking claims against what you know, and fixing the wrong ones, is recall practice with a twist.", [K.nextBtn(ctx)]));
           keyHandler = null;
           return;
         }
@@ -961,7 +961,7 @@
   // Mock exam: timed, mixed, no feedback until you submit
   // ===========================================================================
   function weightedPick(list, n) {
-    // Weighted random sample (Efraimidis–Spirakis): weak and unseen items are more likely.
+    // Weighted random sample (Efraimidis-Spirakis): weak and unseen items are more likely.
     const w = (c) => 1 + (c.lapses || 0) * 0.5 + (c.state === "new" ? 0.5 : c.recall != null ? 1 - c.recall : 0.3);
     return list.map((c) => ({ c, k: Math.pow(Math.random(), 1 / w(c)) })).sort((a, b) => b.k - a.k).slice(0, n).map((x) => x.c);
   }

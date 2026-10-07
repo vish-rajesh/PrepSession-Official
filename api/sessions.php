@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
     $action = $_GET['action'] ?? 'list';
     if ($action === 'get') {
         $s = session_row($userId, (int) ($_GET['id'] ?? 0));
-        if (!$s) json_error('Session not found.', 404);
+        if (!$s) json_error("We couldn't find that study session.", 404);
         json_response(['ok' => true, 'session' => session_public($s)]);
     }
     $limit = max(1, min(200, (int) ($_GET['limit'] ?? 50)));
@@ -52,7 +52,7 @@ switch ($action) {
 
     case 'finish':
         $s = session_row($userId, (int) ($body['id'] ?? 0));
-        if (!$s) json_error('Session not found.', 404);
+        if (!$s) json_error("We couldn't find that study session.", 404);
         // Never record more time than has actually passed since the session started.
         $elapsed = time() - (int) strtotime($s['started_at'] . ' UTC') + 60;
         $active = max(0, min((int) ($body['active_sec'] ?? 0), $elapsed));
@@ -80,7 +80,7 @@ switch ($action) {
 
     case 'reflect':
         $s = session_row($userId, (int) ($body['id'] ?? 0));
-        if (!$s) json_error('Session not found.', 404);
+        if (!$s) json_error("We couldn't find that study session.", 404);
         $rating = isset($body['focus_rating']) ? max(1, min(5, (int) $body['focus_rating'])) : null;
         $goalMet = in_array($body['goal_met'] ?? null, ['yes', 'partly', 'no'], true) ? $body['goal_met'] : $s['goal_met'];
         db()->prepare('UPDATE study_sessions SET focus_rating = COALESCE(?, focus_rating), reflection = ?, name = ?, goal_met = ? WHERE id = ? AND user_id = ?')

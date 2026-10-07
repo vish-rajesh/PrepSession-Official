@@ -255,7 +255,7 @@ $asset_v    = (static function (): string {
     <?php if ($user && !user_is_verified($user) && !$bare && basename((string) ($_SERVER['SCRIPT_NAME'] ?? '')) !== 'verify.php'): ?>
     <div class="verify-banner" role="status">
       <img src="assets/img/icons/notepad.png" class="px" alt="" width="16" height="16" />
-      <span class="grow">Check your inbox: we sent a link to <strong><?= e($user['email']) ?></strong>. Verify it to unlock AI features and voices.</span>
+      <span class="grow">Check your inbox: we sent a link to <strong><?= e($user['email']) ?></strong>. Open it to unlock AI features and voices.</span>
       <?php if (is_dev() && !empty($_SESSION['dev_verify_link'])): ?><a class="verify-dev" href="<?= e($_SESSION['dev_verify_link']) ?>">Dev: open the link</a><?php endif; ?>
       <button type="button" class="ui-btn sm ghost" data-resend-verify>Resend email</button>
     </div>

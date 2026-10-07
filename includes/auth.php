@@ -53,7 +53,7 @@ function require_login_api(): array
 {
     $user = current_user();
     if ($user === null) {
-        json_error('Please log in to continue.', 401);
+        json_error('Log in to continue.', 401);
     }
     return $user;
 }
@@ -120,10 +120,10 @@ function rate_limit_clear(string $bucket): void
 function validate_password(string $password): ?string
 {
     if (strlen($password) < MIN_PASSWORD) {
-        return 'Password must be at least ' . MIN_PASSWORD . ' characters.';
+        return 'Use a password with at least ' . MIN_PASSWORD . ' characters.';
     }
     if (strlen($password) > 200) {
-        return 'Password is too long.';
+        return "That password is too long. Use 200 characters or fewer.";
     }
     return null;
 }
@@ -137,10 +137,10 @@ function register_user(string $username, string $email, string $password): array
     $email = strtolower(trim($email));
 
     if ($username === '') {
-        return ['ok' => false, 'error' => 'Please enter a username.'];
+        return ['ok' => false, 'error' => 'Enter a username.'];
     }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 254) {
-        return ['ok' => false, 'error' => 'Please enter a valid email address.'];
+        return ['ok' => false, 'error' => 'Enter a full email address, like name@example.com.'];
     }
     if ($err = validate_password($password)) {
         return ['ok' => false, 'error' => $err];
@@ -193,9 +193,9 @@ function send_verification_email(int $userId, string $email, string $username): 
     }
     $text = "Hi $username,\n\nWelcome to PrepSession! Confirm this is your email address so we can keep your account safe:\n\n$link\n\n"
           . "The link works for 48 hours. If you didn't create an account, you can ignore this email.";
-    $html = mail_html('Verify your email', "Hi $username, welcome to PrepSession! Confirm this is your email address so we can keep your account safe and send you password resets.",
-        'Verify my email', $link, "This link works for 48 hours. If you didn't create a PrepSession account, you can ignore this email.");
-    return send_mail($email, 'Verify your PrepSession email', $text, $html);
+    $html = mail_html('Confirm your email', "Hi $username, welcome to PrepSession! Confirm this is your email address so we can keep your account safe and send you password resets.",
+        'Confirm my email', $link, "This link works for 48 hours. If you didn't create a PrepSession account, you can ignore this email.");
+    return send_mail($email, 'Confirm your PrepSession email', $text, $html);
 }
 
 /** @return array{ok:bool, error?:string, user_id?:int} */
@@ -204,9 +204,9 @@ function verify_email_token(string $token): array
     $stmt = db()->prepare('SELECT v.*, u.email AS current_email FROM email_verifications v JOIN users u ON u.id = v.user_id WHERE v.token_hash = ?');
     $stmt->execute([hash('sha256', $token)]);
     $row = $stmt->fetch();
-    if (!$row) return ['ok' => false, 'error' => 'This verification link is invalid or has already been replaced by a newer one.'];
+    if (!$row) return ['ok' => false, 'error' => "This link doesn't work anymore. A newer one may have been sent: use the latest email, or send a fresh link from your account."];
     if ($row['used_at']) return ['ok' => true, 'user_id' => (int) $row['user_id'], 'already' => true];
-    if (strtotime($row['expires_at'] . ' UTC') < time()) return ['ok' => false, 'error' => 'This verification link has expired. Log in and send a new one.'];
+    if (strtotime($row['expires_at'] . ' UTC') < time()) return ['ok' => false, 'error' => 'This link has expired. Log in and send yourself a new one.'];
     if (strtolower($row['email']) !== strtolower($row['current_email'])) return ['ok' => false, 'error' => 'This link was for a different email address. Send a new one from your account.'];
     $pdo = db();
     $pdo->prepare('UPDATE users SET email_verified_at = ? WHERE id = ?')->execute([now_utc(), $row['user_id']]);
@@ -226,7 +226,7 @@ function login_user(string $email, string $password, bool $remember = false): ar
 
     // Per email+IP (fast lockout) and per email across all IPs (stops IP rotation).
     if (!rate_limit_hit($bucket, 6, 900) || !rate_limit_hit($emailBucket, 30, 3600)) {
-        return ['ok' => false, 'error' => 'Too many attempts. Please wait 15 minutes and try again.'];
+        return ['ok' => false, 'error' => 'Too many tries in a row. Wait 15 minutes, then try again.'];
     }
 
     $stmt = db()->prepare('SELECT id, password_hash FROM users WHERE email = ?');
@@ -236,7 +236,7 @@ function login_user(string $email, string $password, bool $remember = false): ar
     // Verify against a dummy hash when the user doesn't exist so timing doesn't leak accounts.
     $hash = $row['password_hash'] ?? '$2y$12$lyBTaNYws0Rg6hicVFvXy.g7mdbuWOXyjcr9ScRQOogYUwIkTEiOu';
     if (!password_verify($password, $hash) || !$row) {
-        return ['ok' => false, 'error' => 'Incorrect email or password.'];
+        return ['ok' => false, 'error' => "That email and password don't match. Check for typos, or reset your password."];
     }
 
     rate_limit_clear($bucket);
@@ -376,7 +376,7 @@ function reset_password(string $token, string $password): array
     $stmt->execute([hash('sha256', $token)]);
     $row = $stmt->fetch();
     if (!$row || strtotime($row['expires_at'] . ' UTC') < time()) {
-        return ['ok' => false, 'error' => 'This reset link is invalid or has expired. Request a new one.'];
+        return ['ok' => false, 'error' => 'This reset link has expired or was already used. Ask for a new one from the log-in page.'];
     }
     $pdo = db();
     $pdo->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
@@ -396,10 +396,10 @@ function update_profile(int $userId, string $username, string $email): array
     $username = clean_text($username, 50);
     $email = strtolower(trim($email));
     if ($username === '') {
-        return ['ok' => false, 'error' => 'Username cannot be empty.'];
+        return ['ok' => false, 'error' => 'Enter a username.'];
     }
     if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        return ['ok' => false, 'error' => 'Please enter a valid email address.'];
+        return ['ok' => false, 'error' => 'Enter a full email address, like name@example.com.'];
     }
     $check = db()->prepare('SELECT 1 FROM users WHERE email = ? AND id != ?');
     $check->execute([$email, $userId]);
@@ -427,7 +427,7 @@ function verify_user_password(int $userId, string $password): bool
 function change_password(int $userId, string $current, string $new): array
 {
     if (!verify_user_password($userId, $current)) {
-        return ['ok' => false, 'error' => 'Your current password is incorrect.'];
+        return ['ok' => false, 'error' => "That isn't your current password. Try again."];
     }
     if ($err = validate_password($new)) {
         return ['ok' => false, 'error' => $err];

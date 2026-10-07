@@ -83,7 +83,7 @@ require __DIR__ . '/includes/header.php';
     <img class="onboard-photo" src="assets/img/bg/bg-library-md.webp" srcset="assets/img/bg/bg-library-sm.webp 768w, assets/img/bg/bg-library-md.webp 1280w" sizes="(max-width: 860px) 100vw, 480px" alt="" decoding="async" />
     <ol class="onboard-steps">
       <li><span>1</span><div><strong>Add your material</strong><p>PDF, slides, Word, images or text.</p></div></li>
-      <li><span>2</span><div><strong>Study in a guided session</strong><p>Flashcards, quizzes, mind maps, blurting & Feynman, all on a timer.</p></div></li>
+      <li><span>2</span><div><strong>Study in a guided session</strong><p>Flashcards, quizzes, mind maps, speed notes and explaining out loud, all on a timer.</p></div></li>
       <li><span>3</span><div><strong>Close the gaps</strong><p>AI finds what you missed and turns it into cards.</p></div></li>
       <li><span>4</span><div><strong>Review at the right time</strong><p>Spaced repetition brings each card back just before you'd forget it.</p></div></li>
     </ol>
@@ -264,9 +264,9 @@ require __DIR__ . '/includes/header.php';
         <?php $sure = $insights['calibration']['sure'] ?? null; ?>
         <?php if ($sure && $sure['n'] >= 5): ?>
           <span class="big"><?= $sure['pct'] ?>%</span>
-          <span class="tiny muted"><?= $sure['pct'] >= 85 ? 'Well calibrated' : ($sure['pct'] >= 60 ? 'A bit overconfident' : 'Often overconfident: trust results over feelings') ?> · last 30 days</span>
+          <span class="tiny muted"><?= $sure['pct'] >= 85 ? 'Your confidence matches your results' : ($sure['pct'] >= 60 ? 'A bit overconfident' : 'Often overconfident: trust your results over your feelings') ?> · last 30 days</span>
         <?php else: ?>
-          <span class="big muted">—</span>
+          <span class="big muted">Not yet</span>
           <span class="tiny muted">Rate your confidence in a few quizzes to see this.</span>
         <?php endif; ?>
       </div>

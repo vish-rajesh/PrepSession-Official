@@ -5,7 +5,7 @@
  *
  * The research behind it:
  *  - The best gap between study sessions depends on how far away the test is:
- *    roughly 10–20% of the remaining time (Cepeda et al., 2008, Psychological
+ *    roughly 10 to 20% of the remaining time (Cepeda et al., 2008, Psychological
  *    Science). The plan uses gaps of ~15% of the days left, so sessions are
  *    weekly when the exam is far away and daily in the final stretch.
  *  - Recalling material in several spaced sessions beats the same practice in
@@ -125,7 +125,7 @@ function exam_readiness(int $userId, array $exam, string $tz): array
  * Day offsets (0 = today) for study sessions before an exam N days away.
  *
  * Each gap is ~15% of the time remaining (Cepeda et al., 2008), clamped to
- * 1–7 days: the second session comes within 2 days so freshly learned cards
+ * 1 to 7 days: the second session comes within 2 days so freshly learned cards
  * are consolidated (FSRS gives a new "Good" card ~2 days of stability), and no
  * gap exceeds a week so due cards never pile up. Between sessions, a few
  * minutes of due-card review keeps individual cards on schedule. The plan
@@ -201,10 +201,10 @@ function exam_plan(array $exam, string $tz, array $readiness, array $doneDates =
         [$focus, $methods] = match (true) {
             $phase === 'final' => ['Final review: everything due, plus a quiz on your weakest cards. Then sleep. Skip the all-nighter.', ['flashcards', 'quiz']],
             $type === 'learn' => [
-                'Learn ' . ($take === 1 ? '1 new card' : "~$take new cards") . ': a pre-test, flashcards and a quiz, then an exit ticket',
+                'Learn ' . ($take === 1 ? '1 new card' : "~$take new cards") . ': a pre-test, flashcards and a quiz, then a wrap-up',
                 ['flashcards', 'quiz', 'cloze'],
             ],
-            $type === 'review' => ['Review & remember: a warm-up brain dump, due cards, a quiz and spot-the-error', ['flashcards', 'quiz', 'spoterror']],
+            $type === 'review' => ['Review & remember: a warm-up from memory, due cards, a quiz and spot-the-error', ['flashcards', 'quiz', 'spoterror']],
             $type === 'deepen' => [
                 'Understand deeply: explain why, tell look-alike ideas apart' . ($aiMethods ? ', sketch it, teach it to the AI student' : ', sketch it'),
                 array_values(array_filter(['elaborate', 'contrast', 'sketch', $aiMethods ? 'feynman' : null])),
@@ -268,7 +268,7 @@ function exams_upcoming(int $userId, string $tz): array
 /**
  * Exam-aware scheduling: if a review card would next come due after an
  * upcoming exam that covers its deck, bring it forward to the morning of the
- * day before — so everything gets one last review while it still matters.
+ * day before, so everything gets one last review while it still matters.
  *
  * @return array{0:int, 1:?string} [due timestamp, exam title if capped]
  */

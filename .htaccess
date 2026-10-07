@@ -1,4 +1,4 @@
-# PrepSession — Apache rules. Block anything that isn't a public page/asset.
+# PrepSession: Apache rules. Block anything that isn't a public page/asset.
 
 Options -Indexes
 DirectoryIndex index.php

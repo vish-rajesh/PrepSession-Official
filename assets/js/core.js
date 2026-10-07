@@ -1,5 +1,5 @@
 /**
- * PrepSession client core — loaded on every page (in <head>, before page scripts).
+ * PrepSession client core, loaded on every page (in <head>, before page scripts).
  *
  * window.PS exposes:
  *   api.get/post/upload  JSON helpers that attach the CSRF token and surface errors
@@ -72,6 +72,15 @@
     }
   }
 
+  /** A plain message for a failed request that came back without one of its own. */
+  function failMessage(status) {
+    if (status === 0) return "Couldn't connect. Check your internet connection and try again.";
+    if (status === 413) return "That's too big to upload. Try a smaller file, or fewer files.";
+    if (status === 504) return "That took too long to finish. Try again, maybe with less material.";
+    if (status >= 500) return `Something went wrong on our side (error ${status}). Try again in a moment.`;
+    return `Something went wrong (error ${status}). Refresh the page and try again.`;
+  }
+
   async function handle(res) {
     let data = {};
     try {
@@ -80,7 +89,7 @@
       /* non-JSON */
     }
     if (!res.ok || data.ok === false) {
-      const msg = data.error || (res.status === 0 ? "Network error." : `Request failed (${res.status}).`);
+      const msg = data.error || failMessage(res.status);
       if (res.status === 401 && window.openAuthModal) window.openAuthModal(false);
       throw new ApiError(msg, res.status, data);
     }
@@ -111,7 +120,7 @@
       }
       return handle(res);
     },
-    /** Multipart upload with progress (0..1) — uses XHR for upload events. */
+    /** Multipart upload with progress (0..1), using XHR for upload events. */
     upload(url, formData, onProgress, signal) {
       formData.append("csrf", PREP.csrf);
       return new Promise((resolve, reject) => {
@@ -133,9 +142,9 @@
             /* ignore */
           }
           if (xhr.status >= 200 && xhr.status < 300 && data.ok !== false) resolve(data);
-          else reject(new ApiError(data.error || `Request failed (${xhr.status}).`, xhr.status, data));
+          else reject(new ApiError(data.error || failMessage(xhr.status), xhr.status, data));
         };
-        xhr.onerror = () => reject(new ApiError("Network error — check your connection.", 0));
+        xhr.onerror = () => reject(new ApiError("Couldn't connect. Check your internet connection and try again.", 0));
         xhr.ontimeout = () => reject(new ApiError("The request timed out. Try again.", 0));
         xhr.timeout = 240000;
         xhr.send(formData);
@@ -349,7 +358,7 @@
     flashcards: { label: "Flashcards", icon: "albums-outline", color: "#4f7a4a", blurb: "Recall, flip, rate. Each card comes back right before you'd forget it." },
     quiz: { label: "Self-Quizzing", icon: "help-circle-outline", color: "#3d6e5f", blurb: "Answer, rate your confidence, then see. Mistakes come back until you get them." },
     mindmap: { label: "Mind Mapping", icon: "git-network-outline", color: "#6a4c93", blurb: "Map what you remember, then compare with the reference." },
-    speednotes: { label: "Speed Notes", icon: "flash-outline", color: "#c98a1b", blurb: "Blurt everything you remember, then find the gaps." },
+    speednotes: { label: "Speed Notes", icon: "flash-outline", color: "#c98a1b", blurb: "Write down everything you remember, then find the gaps." },
     cloze: { label: "Fill in the Blanks", icon: "create-outline", color: "#3d8a7a", blurb: "Complete key passages from memory." },
     feynman: { label: "Feynman Technique", icon: "chatbubbles-outline", color: "#a5432f", blurb: "Explain a concept simply, then answer your student's questions." },
     elaborate: { label: "Why & How", icon: "bulb-outline", color: "#b0702a", blurb: "Explain why each fact is true or how two ideas connect, then check your reasoning." },
@@ -392,9 +401,12 @@
   // ---- Answer checking ------------------------------------------------------
   function normalizeAnswer(s) {
     return String(s || "")
+      .replace(/\\(?:[dt]?frac|sqrt|left|right|cdot|times|mathrm|text)\b/g, " ") // LaTeX commands: "\\frac{1}{2}" matches "1/2"
+      .replace(/\\[()[\]]/g, " ")
       .toLowerCase()
       .normalize("NFKD")
       .replace(/[̀-ͯ]/g, "")
+      .replace(/\bsqrt\b|√/g, " ")
       .replace(/[^\p{L}\p{N}\s.]/gu, " ")
       .replace(/\b(the|a|an)\b/g, " ")
       .replace(/\s+/g, " ")
@@ -438,6 +450,198 @@
     return { correct: false, close: dist <= Math.max(3, x.length * 0.4) || g.split(" ").length >= 3 };
   }
 
+  // ---- Math: LaTeX (KaTeX, loaded on demand) + tidier plain-text math ---------
+  //
+  // AI output writes math as LaTeX in \( … \) (inline) or \[ … \] (display); $$ … $$
+  // works too. A MutationObserver typesets such text wherever it appears (cards,
+  // quizzes, mind maps, tutor replies…) and only downloads KaTeX on pages that have
+  // math. Plain-text math people type (x^2, sqrt(x), <=, !=) becomes superscripts
+  // and symbols. Inputs, textareas and editable areas keep the source as typed.
+  const math = (() => {
+    const KATEX = "assets/vendor/katex-0.19.0/";
+    const DELIM = /\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$/g;
+    const HAS_DELIM = /\\\(|\\\[|\$\$/;
+    const ASCII = /\^|sqrt\(|<=|>=|!=|->|\+\/-/;
+    const SKIP = "script,style,textarea,input,select,option,code,pre,svg,[contenteditable],[data-no-math],.math,.katex";
+    const SUP = /([\p{L}\p{N})\]])\^(\{[^{}]{1,24}\}|\([^()]{1,24}\)|[+-]?[\p{L}\p{N}.]{1,8})/gu;
+    let katexP = null;
+
+    function load() {
+      if (window.katex) return Promise.resolve(window.katex);
+      katexP = katexP || new Promise((resolve, reject) => {
+        const css = document.createElement("link");
+        css.rel = "stylesheet";
+        css.href = KATEX + "katex.min.css";
+        document.head.appendChild(css);
+        const js = document.createElement("script");
+        js.src = KATEX + "katex.min.js";
+        js.onload = () => resolve(window.katex);
+        js.onerror = () => { katexP = null; reject(new Error("KaTeX failed to load")); };
+        document.head.appendChild(js);
+      });
+      return katexP;
+    }
+
+    // A JSON reply that under-escaped "\frac" or "\theta" arrives with a form feed or
+    // tab in place of the backslash. Inside math those characters are never meant.
+    const repair = (tex) => tex
+      .replace(/\f/g, "\\f").replace(/\t/g, "\\t").replace(/\x08/g, "\\b").replace(/\r/g, "\\r")
+      .replace(/\n(?=(?:eq|e|eg|abla|ot|otin|u|i|ewline|mid|leq|geq|exists|parallel|cong|sim|subseteq|supseteq|subset|supset)(?![a-zA-Z]))/g, "\\n")
+      .trim();
+
+    /** Plain text → nodes, with x^2 as a superscript and <=, !=, sqrt( … as symbols. */
+    function tidy(text) {
+      const t = text.replace(/<=>/g, "⇔").replace(/<=/g, "≤").replace(/>=/g, "≥").replace(/!=/g, "≠")
+        .replace(/\+\/-/g, "±").replace(/->/g, "→").replace(/(^|[^\p{L}])sqrt\(/gu, "$1√(");
+      const out = [];
+      let last = 0;
+      for (const m of t.matchAll(SUP)) {
+        const at = m.index + m[1].length;
+        out.push(document.createTextNode(t.slice(last, at)));
+        const exp = /^[{(].*[})]$/.test(m[2]) ? m[2].slice(1, -1) : m[2];
+        out.push(el("sup", { class: "math-sup" }, exp));
+        last = m.index + m[0].length;
+      }
+      out.push(document.createTextNode(t.slice(last)));
+      return out;
+    }
+
+    /** Replace one text node with typeset math + tidied text (if anything changes). */
+    function handle(node) {
+      const v = node.nodeValue;
+      if (!v || !node.parentNode || !(HAS_DELIM.test(v) || ASCII.test(v))) return;
+      const parts = [];
+      const spans = [];
+      let last = 0;
+      for (const m of v.matchAll(DELIM)) {
+        parts.push(...tidy(v.slice(last, m.index)));
+        const display = m[2] !== undefined || m[3] !== undefined;
+        const tex = repair(m[1] ?? m[2] ?? m[3]);
+        const span = el("span", { class: "math" + (display ? " math-display" : ""), "data-tex": tex }, tex);
+        spans.push(span);
+        parts.push(span);
+        last = m.index + m[0].length;
+      }
+      parts.push(...tidy(v.slice(last)));
+      const before = v;
+      const after = parts.map((p) => p.textContent).join("");
+      if (!spans.length && after === before && !parts.some((p) => p.nodeName === "SUP")) return;
+      const frag = document.createDocumentFragment();
+      parts.filter((p) => p.nodeType !== 3 || p.nodeValue).forEach((p) => frag.appendChild(p));
+      node.parentNode.replaceChild(frag, node);
+      if (spans.length) {
+        load().then((katex) => spans.forEach((span) => {
+          try {
+            katex.render(span.dataset.tex, span, { displayMode: span.classList.contains("math-display"), throwOnError: false, strict: "ignore", output: "htmlAndMathml" });
+          } catch (_) { /* leave the source text */ }
+        })).catch(() => {});
+      }
+    }
+
+    function scan(root) {
+      if (!root || !root.isConnected) return;
+      if (root.nodeType === 3) {
+        if (root.parentElement && !root.parentElement.closest(SKIP)) handle(root);
+        return;
+      }
+      if (root.nodeType !== 1 || root.closest(SKIP)) return;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode: (t) => ((HAS_DELIM.test(t.nodeValue) || ASCII.test(t.nodeValue)) && !t.parentElement.closest(SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+      });
+      const found = [];
+      while (walker.nextNode()) found.push(walker.currentNode);
+      found.forEach(handle);
+    }
+
+    const queued = new Set();
+    let pending = false;
+    const flush = () => { pending = false; const nodes = [...queued]; queued.clear(); nodes.forEach(scan); };
+    const queue = (n) => { queued.add(n); if (!pending) { pending = true; requestAnimationFrame(flush); } };
+    const start = () => {
+      scan(document.body);
+      new MutationObserver((muts) => muts.forEach((m) => (m.type === "characterData" ? queue(m.target) : m.addedNodes.forEach(queue))))
+        .observe(document.body, { childList: true, subtree: true, characterData: true });
+    };
+    if (document.body) start();
+    else document.addEventListener("DOMContentLoaded", start, { once: true });
+
+    // ---- Speech: say math in words instead of reading out symbols ----
+    const GREEK = "alpha|beta|gamma|delta|epsilon|varepsilon|zeta|eta|theta|vartheta|iota|kappa|lambda|mu|nu|xi|pi|rho|sigma|tau|upsilon|phi|varphi|chi|psi|omega|Gamma|Delta|Theta|Lambda|Xi|Pi|Sigma|Phi|Psi|Omega";
+    const WORDS = {
+      cdot: " times ", times: " times ", div: " divided by ", pm: " plus or minus ", mp: " minus or plus ",
+      leq: " is less than or equal to ", le: " is less than or equal to ", geq: " is greater than or equal to ", ge: " is greater than or equal to ",
+      neq: " is not equal to ", ne: " is not equal to ", approx: " is approximately ", equiv: " is equivalent to ", propto: " is proportional to ",
+      to: " to ", rightarrow: " to ", Rightarrow: " implies ", implies: " implies ", infty: " infinity ", int: " the integral of ", iint: " the double integral of ",
+      sum: " the sum of ", prod: " the product of ", lim: " the limit ", partial: " partial ", nabla: " del ", degree: " degrees ", circ: " degrees ",
+      in: " in ", notin: " not in ", subset: " subset of ", cup: " union ", cap: " intersection ", forall: " for all ", exists: " there exists ",
+      sin: " sine ", cos: " cosine ", tan: " tangent ", ln: " natural log of ", log: " log ", exp: " e to the ", dots: " and so on ", ldots: " and so on ", cdots: " and so on ",
+    };
+    function speakTex(tex) {
+      let t = repair(String(tex || "")).replace(/\\[,;:! ]/g, " ");
+      // Bounded integrals, sums and limits first, while their ^ and _ are intact.
+      const bound = "\\{([^{}]*)\\}|([^\\s{}\\\\])";
+      t = t.replace(new RegExp("\\\\(int|sum|prod)\\s*_\\s*(?:" + bound + ")\\s*\\^\\s*(?:" + bound + ")", "g"), (m, op, a1, a2, b1, b2) =>
+          ` the ${op === "int" ? "integral" : op === "sum" ? "sum" : "product"} from ${a1 ?? a2} to ${b1 ?? b2} of `)
+        .replace(/\\lim\s*_\s*\{([^{}]*)\}/g, (m, a) => " the limit as " + a.replace(/\\to|\\rightarrow/g, " approaches ") + " of ");
+      // Innermost groups first: exponents/subscripts without nested braces, then fractions and roots.
+      for (let i = 0; i < 4; i++) {
+        t = t.replace(/\^\s*\{\s*2\s*\}|\^\s*2(?![\d])/g, " squared ").replace(/\^\s*\{\s*3\s*\}|\^\s*3(?![\d])/g, " cubed ")
+          .replace(/\^\s*\{([^{}]*)\}/g, " to the power of $1 ").replace(/_\s*\{([^{}]*)\}/g, " sub $1 ")
+          .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, " $1 over $2 ")
+          .replace(/\\sqrt\s*\[([^\]]*)\]\s*\{([^{}]*)\}/g, " the $1-th root of $2 ")
+          .replace(/\\sqrt\s*\{([^{}]*)\}/g, " the square root of $1 ")
+          .replace(/\\(?:text|mathrm|mathbf|mathit|operatorname|vec|hat|bar|overline)\s*\{([^{}]*)\}/g, " $1 ");
+      }
+      t = t.replace(/\^\s*(-?\w)/g, " to the power of $1 ").replace(/_\s*(\w)/g, " sub $1 ")
+        .replace(/\\(left|right|big|Big|bigg|Bigg)\b/g, " ")
+        .replace(new RegExp("\\\\(" + GREEK + ")\\b", "g"), " $1 ")
+        .replace(/\\([a-zA-Z]+)/g, (m, c) => WORDS[c] ?? " " + c + " ")
+        .replace(/=/g, " equals ").replace(/\+/g, " plus ").replace(/(\S)\s*-\s*(\S)/g, "$1 minus $2").replace(/</g, " is less than ").replace(/>/g, " is greater than ")
+        .replace(/[{}\\]/g, " ");
+      return t.replace(/\s+/g, " ").trim();
+    }
+    /** Text with LaTeX and plain-text math turned into words (for read-aloud). */
+    function speakable(text) {
+      return String(text || "")
+        .replace(DELIM, (m, a, b, c) => " " + speakTex(a ?? b ?? c) + " ")
+        .replace(/([\p{L}\p{N})])\^\(?2\)?(?!\d)/gu, "$1 squared").replace(/([\p{L}\p{N})])\^\(?3\)?(?!\d)/gu, "$1 cubed")
+        .replace(/([\p{L}\p{N})])\^\(?([+-]?[\p{L}\p{N}.]+)\)?/gu, "$1 to the power of $2")
+        .replace(/(^|[^\p{L}])(?:sqrt|√)\(/gu, "$1 the square root of (").replace(/≤|<=/g, " is less than or equal to ").replace(/≥|>=/g, " is greater than or equal to ")
+        .replace(/≠|!=/g, " is not equal to ").replace(/±|\+\/-/g, " plus or minus ");
+    }
+    /** Read-aloud text for a piece of the page: typeset math is spoken from its source. */
+    function speakNode(node) {
+      const clone = node.cloneNode(true);
+      clone.querySelectorAll(".math[data-tex]").forEach((m) => m.replaceWith(" " + speakTex(m.dataset.tex) + " "));
+      clone.querySelectorAll("sup.math-sup").forEach((m) => m.replaceWith(m.textContent === "2" ? " squared " : m.textContent === "3" ? " cubed " : " to the power of " + m.textContent + " "));
+      return clone;
+    }
+    // ---- Plain text: for places that can't show typeset math (canvas exports, sizing) ----
+    const SUBS = { 0: "₀", 1: "₁", 2: "₂", 3: "₃", 4: "₄", 5: "₅", 6: "₆", 7: "₇", 8: "₈", 9: "₉", "+": "₊", "-": "₋", a: "ₐ", e: "ₑ", i: "ᵢ", j: "ⱼ", n: "ₙ", o: "ₒ", x: "ₓ", k: "ₖ", m: "ₘ", t: "ₜ" };
+    const SUPS = { 0: "⁰", 1: "¹", 2: "²", 3: "³", 4: "⁴", 5: "⁵", 6: "⁶", 7: "⁷", 8: "⁸", 9: "⁹", "+": "⁺", "-": "⁻", n: "ⁿ", i: "ⁱ" };
+    const SYM = { alpha: "α", beta: "β", gamma: "γ", delta: "δ", epsilon: "ε", varepsilon: "ε", theta: "θ", lambda: "λ", mu: "μ", pi: "π", rho: "ρ", sigma: "σ", tau: "τ", phi: "φ", omega: "ω",
+      Delta: "Δ", Sigma: "Σ", Omega: "Ω", Pi: "Π", Phi: "Φ", cdot: "·", times: "×", div: "÷", pm: "±", leq: "≤", le: "≤", geq: "≥", ge: "≥", neq: "≠", ne: "≠", approx: "≈",
+      to: "→", rightarrow: "→", Rightarrow: "⇒", infty: "∞", int: "∫", sum: "Σ", prod: "Π", partial: "∂", nabla: "∇", in: "∈", circ: "°", degree: "°", sqrt: "√" };
+    function plainTex(tex) {
+      let t = repair(String(tex || "")).replace(/\\lim\s*_\s*\{([^{}]*)\}/g, "lim($1)");
+      const sup = (x) => ([...x].every((c) => SUPS[c]) ? [...x].map((c) => SUPS[c]).join("") : "^(" + x + ")");
+      const sub = (x) => ([...x].every((c) => SUBS[c]) ? [...x].map((c) => SUBS[c]).join("") : "_(" + x + ")");
+      const wrap = (x) => (x.length > 1 ? `(${x})` : x);
+      for (let i = 0; i < 4; i++) {
+        t = t.replace(/\^\s*\{([^{}]*)\}/g, (m, a) => sup(a)).replace(/_\s*\{([^{}]*)\}/g, (m, a) => sub(a))
+          .replace(/\\[dt]?frac\s*\{([^{}]*)\}\s*\{([^{}]*)\}/g, (m, a, b) => wrap(a) + "/" + wrap(b))
+          .replace(/\\sqrt\s*\{([^{}]*)\}/g, (m, a) => "√" + wrap(a))
+          .replace(/\\(?:text|mathrm|mathbf|mathit|operatorname)\s*\{([^{}]*)\}/g, "$1");
+      }
+      return t.replace(/\^\s*([\w+-])/g, (m, a) => sup(a)).replace(/_\s*([\w+-])/g, (m, a) => sub(a))
+        .replace(/\\(left|right)\b/g, "").replace(/\\[,;:! ]/g, " ")
+        .replace(/\\([a-zA-Z]+)/g, (m, c) => SYM[c] ?? c).replace(/[{}]/g, "").replace(/\s+/g, " ").trim();
+    }
+    /** Text with LaTeX turned into readable plain text (x², √x, (a)/(b), π). */
+    const plain = (text) => String(text || "").replace(DELIM, (m, a, b, c) => plainTex(a ?? b ?? c));
+    return { scan, load, speakTex, speakable, speakNode, plain };
+  })();
+
   // ---- Voice: read aloud + spoken answers -------------------------------------
   //
   // speak() uses ElevenLabs (via api/voice.php, key stays on the server) when the
@@ -458,7 +662,7 @@
     const aiOut = (p) => !!PREP.voice && p.engine !== "browser";
     const aiIn = (p) => !!PREP.voice && p.engine !== "browser" && !!(window.MediaRecorder && navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
     const emit = () => document.dispatchEvent(new CustomEvent("ps:voice", { detail: { speaking: !!current, text: current ? current.text : "" } }));
-    const clean = (t) => String(t || "").replace(/\{\{([^{}]+)\}\}/g, "$1").replace(/[*_#`>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 2500);
+    const clean = (t) => math.speakable(String(t || "").replace(/\{\{([^{}]+)\}\}/g, "$1")).replace(/[*_#`>|]+/g, " ").replace(/\s+/g, " ").trim().slice(0, 2500);
 
     function stop() {
       if (!current) return;
@@ -794,7 +998,7 @@
   window.PS = {
     state: PREP, el, append, add, fill, icon, $, $$, api, ApiError, toast, modal, confirm: confirmDialog,
     plural, fmtClock, fmtMin, fmtInterval, timeAgo, debounce, shuffle, pxIcon,
-    METHODS, srsPreview, srsLocal, fsrs, fuzzyGrade, normalizeAnswer, levenshtein, chime, soundOn, setSound, dictateButton, readButton, voice, store, bulletList, parseCloze,
+    METHODS, srsPreview, srsLocal, fsrs, fuzzyGrade, normalizeAnswer, levenshtein, chime, soundOn, setSound, dictateButton, readButton, voice, store, bulletList, parseCloze, math,
   };
   // Back-compat for older scripts.
   window.prepApi = { post: api.post, get: api.get, state: PREP };

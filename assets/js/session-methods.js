@@ -800,7 +800,7 @@
       let calibration = null;
       if (sure.n >= 3) {
         const p = sure.c / sure.n;
-        calibration = p >= 0.85 ? "Your confidence is well calibrated: when you're sure, you're usually right." :
+        calibration = p >= 0.85 ? "Your confidence matches your results: when you're sure, you're usually right." :
           p >= 0.6 ? "You're a little overconfident: some things you felt sure about weren't right yet." :
           "Watch out for overconfidence: many answers you were sure about were wrong. Those are exactly the ones to review.";
       }
@@ -1128,7 +1128,7 @@
 
     async function analyze(e) {
       const b = e.currentTarget;
-      if (words(recall) < 3) { toast("Write down what you remember in the blurt task first.", "warn"); return; }
+      if (words(recall) < 3) { toast("Write down what you remember in the Speed Notes task first.", "warn"); return; }
       b.classList.add("is-loading");
       PS.fill(aiOut, el("div", { class: "panel pad row soft" }, el("span", { class: "spinner" }), "Comparing your recall with your notes…"));
       try {
@@ -1456,7 +1456,7 @@
               ask(r.next_question);
             } else {
               PS.add(thread, el("div", { class: "bubble verdict ok" }, icon("ribbon-outline"),
-                history.length >= 5 ? "Great stamina. That's plenty for one concept: pick another or move on." : "Your student is satisfied: you've explained it well."));
+                history.length >= 5 ? "That's plenty for one concept. Pick another, or move on." : "Your student is satisfied: you've explained it well."));
             }
           } catch (err) {
             thinking.replaceWith(aiError(err));

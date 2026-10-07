@@ -90,7 +90,7 @@ function srs_rating_from_quiz(bool $correct, ?string $confidence = null): int
     return $confidence === 'guess' ? 2 : 3;
 }
 
-/** 'new' | 'learning' | 'mastered' — for badges and filters. */
+/** 'new' | 'learning' | 'mastered', for badges and filters. */
 function srs_state(array $row): string
 {
     $state = (int) ($row['state'] ?? 0);

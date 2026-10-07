@@ -1,4 +1,4 @@
-# Runtime data (SQLite database, logs) — never commit
+# Runtime data (SQLite database, logs): never commit
 data/*
 !data/.htaccess
 *.sqlite
@@ -6,7 +6,7 @@ data/*
 *.sqlite-wal
 *.sqlite-shm
 
-# Secrets — your Gemini key lives here
+# Secrets: your Gemini key lives here
 config.local.php
 .env
 StudySesh/.env

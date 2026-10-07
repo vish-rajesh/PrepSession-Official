@@ -1,5 +1,5 @@
 /**
- * draw.js — the paint program behind the Scratchpad tool and Sketch It.
+ * draw.js: the paint program behind the Scratchpad tool and Sketch It.
  *
  *   PSDraw.create(host, { width, height, paper, storageKey, compact, onChange })
  *     → { el, isEmpty, toDataURL, getData, load, clear, undo, redo, setTool, destroy }
@@ -12,7 +12,7 @@
  * Speed: a drawing is a list of ops in a fixed logical space. Finished ops are
  * painted once onto the ink canvas; only the stroke in progress is drawn, once
  * per animation frame, on a live layer. History is replayed only on undo, redo
- * and resize — never per frame — so long sketches stay smooth.
+ * and resize (never per frame), so long sketches stay smooth.
  */
 (function () {
   "use strict";

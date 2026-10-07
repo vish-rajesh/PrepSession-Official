@@ -1,5 +1,5 @@
 /**
- * PrepSession mind map — a pan/zoom canvas of draggable nodes joined by lines.
+ * PrepSession mind map: a pan/zoom canvas of draggable nodes joined by lines.
  *
  *   const mm = PS.Mindmap.create(hostEl, { data, editable, onChange, toolbar });
  *   mm.load(data)      data = {nodes, connections, style} (editor state) | {tree} (from the AI) | null
@@ -41,8 +41,10 @@
     return "#" + ((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1);
   }
 
+  // Math is typeset in nodes, so size them by its readable length, not the LaTeX source.
+  const plainText = (t) => (window.PS && PS.math ? PS.math.plain(t) : String(t));
   function textWidth(text, fontSize) {
-    const chars = Math.min(String(text).length, 40);
+    const chars = Math.min(plainText(text).length, 40);
     return Math.max(96, Math.min(240, chars * fontSize * 0.56 + 34));
   }
 
@@ -1055,7 +1057,7 @@
         ctx.font = `${n.root || n.bold ? 700 : 600} ${n.fontSize || 14}px Poppins, sans-serif`;
         ctx.textAlign = "center";
         ctx.textBaseline = "middle";
-        const words = String(n.text).split(/\s+/);
+        const words = plainText(n.text).split(/\s+/);
         const lines = [];
         let line = "";
         words.forEach((w) => {

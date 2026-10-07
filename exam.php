@@ -64,7 +64,7 @@ require __DIR__ . '/includes/header.php';
           <div class="ring-label"><strong><?= $ring ?>%</strong><span>recall</span></div>
         </div>
         <div class="grow small soft">
-          <p>If you stopped studying now, this is how much of the material you'd be expected to recall on exam day, based on each card's memory model.</p>
+          <p>If you stopped studying now, this is how much of the material you'd be expected to recall on exam day, based on how well you know each card so far.</p>
           <p class="mt-2"><strong><?= $r['coverage'] ?>%</strong> of <?= $r['cards'] ?> cards studied at least once<?= $r['new'] ? ' · ' . $r['new'] . ' not started' : '' ?><?= $r['due'] ? ' · ' . $r['due'] . ' due now' : '' ?>.</p>
         </div>
       </div>

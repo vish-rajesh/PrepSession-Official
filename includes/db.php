@@ -14,7 +14,7 @@
 
 declare(strict_types=1);
 
-const SCHEMA_VERSION = 7;
+const SCHEMA_VERSION = 8;
 
 function db(): PDO
 {
@@ -130,7 +130,10 @@ function pg_migrate(PDO $pdo): void
                 id $id, user_id $user, title TEXT NOT NULL, subject TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
                 color TEXT NOT NULL DEFAULT 'sage', notes TEXT NOT NULL DEFAULT '', summary TEXT NOT NULL DEFAULT '',
                 mindmap_json TEXT NOT NULL DEFAULT '', cloze_json TEXT NOT NULL DEFAULT '[]', source TEXT NOT NULL DEFAULT 'manual',
-                share_token TEXT UNIQUE, created_at TEXT NOT NULL DEFAULT $now, updated_at TEXT NOT NULL DEFAULT $now, last_studied_at TEXT)",
+                share_token TEXT UNIQUE, created_at TEXT NOT NULL DEFAULT $now, updated_at TEXT NOT NULL DEFAULT $now, last_studied_at TEXT,
+                profile_json TEXT NOT NULL DEFAULT '')",
+            // Columns added after the first Postgres release (no-ops on new databases).
+            "ALTER TABLE decks ADD COLUMN IF NOT EXISTS profile_json TEXT NOT NULL DEFAULT ''",
             "CREATE TABLE IF NOT EXISTS cards (
                 id $id, deck_id INTEGER NOT NULL REFERENCES decks(id) ON DELETE CASCADE, user_id $user,
                 kind TEXT NOT NULL DEFAULT 'flash', front TEXT NOT NULL, back TEXT NOT NULL, extra TEXT NOT NULL DEFAULT '',
@@ -407,7 +410,7 @@ function migrate(PDO $pdo, int $from): void
         add_column_if_missing($pdo, 'cards', 'state', 'INTEGER NOT NULL DEFAULT 0');   // 0 new · 1 learning · 2 review · 3 relearning
         add_column_if_missing($pdo, 'cards', 'step', 'INTEGER');
         add_column_if_missing($pdo, 'cards', 'stability', 'REAL');                       // days until recall drops to 90%
-        add_column_if_missing($pdo, 'cards', 'difficulty', 'REAL');                      // 1–10
+        add_column_if_missing($pdo, 'cards', 'difficulty', 'REAL');                      // 1 to 10
 
         add_column_if_missing($pdo, 'reviews', 'confidence', 'TEXT');                    // guess | unsure | sure (quiz)
         add_column_if_missing($pdo, 'reviews', 'prev_state', 'INTEGER');
@@ -489,6 +492,9 @@ function migrate(PDO $pdo, int $from): void
             );
         SQL);
         $pdo->exec('CREATE INDEX IF NOT EXISTS idx_guestbook_status ON guestbook(status, published_at)');
+
+        // ---- v8: Gemini's read of what kind of knowledge a deck holds (see ai_study_profile) ----
+        add_column_if_missing($pdo, 'decks', 'profile_json', "TEXT NOT NULL DEFAULT ''");
 
         // ---- v5: cached AI hints (JSON list, cleared when the card is edited) ----
         add_column_if_missing($pdo, 'cards', 'hints', 'TEXT');

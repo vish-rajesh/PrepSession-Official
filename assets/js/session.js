@@ -1,5 +1,5 @@
 /**
- * prepSession.php — session setup + the guided session runner.
+ * prepSession.php: session setup + the guided session runner.
  *
  * Plan (sources: includes/science.php):
  *  - Time is split across methods by weight; retrieval-heavy methods get more.
@@ -27,6 +27,16 @@
   const RESUME_KEY = "ps_active_session_" + (PREP.user ? PREP.user.id : 0);
   // Retrieval-heavy methods get more time; building mind maps is the weakest of these.
   const WEIGHTS = { flashcards: 3, quiz: 2.5, speednotes: 2.5, cloze: 2, feynman: 2, mindmap: 1.5, elaborate: 2, contrast: 1.5, spoterror: 1.5, sketch: 1.5, worked: 2.5, mockexam: 4 };
+  // Matching methods to the kind of knowledge (Koedinger, Corbett & Perfetti's KLI framework;
+  // see "subject_fit" in includes/science.php). Each method's time weight is scaled by how well it
+  // fits the deck's mix of [facts, concepts, procedures], as read by Gemini (ai_study_profile):
+  // facts → retrieval + spacing; concepts → explaining, comparing, drawing; procedures → worked
+  // examples, error-spotting, mixed problem practice.
+  const FIT = {
+    flashcards: [0.5, 0, -0.3], cloze: [0.4, 0.1, -0.2], quiz: [0.2, 0.3, 0.1], speednotes: [0.2, 0.3, -0.2], mockexam: [0.1, 0.1, 0.3],
+    elaborate: [-0.2, 0.6, 0], contrast: [0, 0.3, 0.2], spoterror: [0, 0.2, 0.5], feynman: [-0.2, 0.5, 0.1], worked: [-0.5, 0, 1],
+    sketch: [-0.1, 0.3, 0], mindmap: [0, 0.3, -0.2],
+  };
   const ORDER = ["worked", "flashcards", "quiz", "cloze", "speednotes", "mockexam", "elaborate", "contrast", "spoterror", "sketch", "mindmap", "feynman"];
   const GROUPS = [
     ["Recall", "Pull it out of memory", ["flashcards", "quiz", "cloze", "speednotes", "mockexam"]],
@@ -58,7 +68,7 @@
   const TASK_META = {
     pretest: { icon: "help-buoy-outline", color: "#3d6e5f", label: "Pre-test" },
     warmup: { icon: "sunny-outline", color: "#c98a1b", label: "Warm-up" },
-    exit: { icon: "flag-outline", color: "#4f7a4a", label: "Exit ticket" },
+    exit: { icon: "flag-outline", color: "#4f7a4a", label: "Wrap-up" },
     break: { icon: "cafe-outline", color: "#b08d57", label: "Break" },
   };
   const taskMeta = (t) => TASK_META[t.kind] || METHODS[t.method] || TASK_META.break;
@@ -76,7 +86,7 @@
 
   /** Planning "shape" of one or more decks (summary rows or full decks). */
   function deckInfo(decks) {
-    const info = { cards: 0, quiz: 0, map: false, cloze: 0, notes: false, fresh: 0, due: 0, mixed: decks.length > 1, studied: false, procedural: false };
+    const info = { cards: 0, quiz: 0, map: false, cloze: 0, notes: false, fresh: 0, due: 0, mixed: decks.length > 1, studied: false, procedural: false, profile: null };
     decks.filter(Boolean).forEach((d) => {
       info.procedural = info.procedural || PROCEDURAL.test(`${d.subject || ""} ${d.title || ""}`);
       if (Array.isArray(d.cards)) {
@@ -99,7 +109,37 @@
       }
     });
     info.freshRatio = info.cards + info.quiz ? info.fresh / (info.cards + info.quiz) : 0;
+    // What kind of knowledge: Gemini's read of each deck, weighted by size when decks are mixed.
+    const profs = decks.filter((d) => d && d.profile);
+    if (profs.length) {
+      const size = (d) => Math.max(1, Array.isArray(d.cards) ? d.cards.length + d.quiz.length : d.flash_count + d.quiz_count);
+      const total = profs.reduce((n, d) => n + size(d), 0);
+      const avg = (k) => Math.round(profs.reduce((n, d) => n + (d.profile[k] || 0) * size(d), 0) / total);
+      const main = profs.slice().sort((a, b) => size(b) - size(a))[0].profile;
+      info.profile = {
+        facts: avg("facts"), concepts: avg("concepts"), procedures: avg("procedures"), domain: main.domain,
+        topic: [...new Set(profs.map((d) => d.profile.topic).filter(Boolean))].slice(0, 2).join(" + "),
+        problemSolving: profs.some((d) => d.profile.problem_solving), confusables: profs.some((d) => d.profile.confusables),
+        visual: profs.some((d) => d.profile.visual), vocabulary: profs.every((d) => d.profile.vocabulary),
+      };
+      info.procedural = info.profile.procedures >= 35 || info.profile.problemSolving;
+    }
+    const p = info.profile;
+    info.factual = !!p && (p.facts >= 55 || p.vocabulary);
+    info.conceptual = !!p && p.concepts >= 40;
     return info;
+  }
+
+  /** A method's share of the session: evidence weight × how well it fits the kind of knowledge. */
+  function methodWeight(m, info) {
+    const p = info.profile;
+    if (!p || !FIT[m]) return WEIGHTS[m];
+    const [f, c, pr] = FIT[m];
+    let fit = 1 + f * (p.facts / 100) + c * (p.concepts / 100) + pr * (p.procedures / 100);
+    if (m === "contrast" && p.confusables) fit += 0.3; // comparison helps most with look-alike ideas
+    if ((m === "sketch" || m === "mindmap") && p.visual) fit += 0.3;
+    if ((m === "flashcards" || m === "cloze") && p.vocabulary) fit += 0.3;
+    return WEIGHTS[m] * Math.min(1.8, Math.max(0.5, fit));
   }
 
   function chunk(totalMin, maxMin) {
@@ -148,7 +188,7 @@
         for (let i = 0; i < cycles; i++) {
           const per = mins / cycles;
           const suffix = cycles > 1 ? ` · round ${i + 1}` : "";
-          out.push(t("blurtRecall", "Speed Notes: blurt" + suffix, "Without looking, write down everything you remember. Fast and messy is fine.", per * 0.6));
+          out.push(t("blurtRecall", "Speed Notes: write it all down" + suffix, "Without looking, write down everything you remember. Fast and messy is fine.", per * 0.6));
           out.push(t("blurtCompare", "Speed Notes: find the gaps" + suffix, "Compare with your notes. What did you miss or get wrong?", per * 0.4));
         }
         break;
@@ -218,13 +258,13 @@
     }
     if (useBookends) {
       const e = minutes >= 20 ? 3 : 2;
-      post.push({ kind: "exit", method: "speednotes", phase: "wrap", title: "Exit ticket", desc: "From memory: the main things you learned today, and what's still fuzzy.", sec: e * 60 });
+      post.push({ kind: "exit", method: "speednotes", phase: "wrap", title: "Wrap-up", desc: "From memory: the main things you learned today, and what's still fuzzy.", sec: e * 60 });
       budget -= e;
     }
-    const totalW = methods.reduce((s, m) => s + WEIGHTS[m], 0);
+    const totalW = methods.reduce((s, m) => s + methodWeight(m, info), 0);
     const lists = methods.map((m) => {
       const phase = phaseOf(m, info, type);
-      return methodTasks(m, Math.max(2, (budget * WEIGHTS[m]) / totalW), info).map((t) => {
+      return methodTasks(m, Math.max(2, (budget * methodWeight(m, info)) / totalW), info).map((t) => {
         t.phase = phase;
         if (phase === "fix") {
           t.title = t.title.replace(/^Review flashcards|^Quiz yourself/, (x) => (x.startsWith("Quiz") ? "Fix: missed questions" : "Fix: missed cards"));
@@ -279,34 +319,54 @@
     return tasks;
   }
 
-  /** Methods for a session type, adapted to what's in the deck and the time available. */
+  /**
+   * Methods for a session type, adapted to what's in the deck, the time available and
+   * (when Gemini has read the deck) the kind of knowledge it holds:
+   *  - procedures (maths, physics problems, coding): worked examples first while learning,
+   *    then error-spotting and practice problems; mock exams include problem practice.
+   *  - facts / vocabulary: retrieval (flashcards, fill-in-the-blanks, quizzes), spaced.
+   *  - concepts: retrieval plus explaining why/how, comparing look-alikes, sketching.
+   */
   function typeMethods(type, info, minutes) {
     const ai = aiOn();
     const ready = (m) => availability(m, info)[1];
     const cap = minutes < 20 ? 2 : minutes < 40 ? 3 : 4;
+    const p = info.profile;
+    const quizOr = info.quiz ? "quiz" : info.cloze ? "cloze" : null;
     let list, fallback;
     switch (type) {
       case "learn":
-        list = [ai && info.procedural ? "worked" : null, "flashcards", info.quiz ? "quiz" : null, info.cloze ? "cloze" : null, !info.quiz && !info.cloze && info.notes ? "speednotes" : null];
         fallback = ["flashcards", "quiz"];
+        if (p && info.procedural) list = [ai ? "worked" : null, "flashcards", quizOr, info.cloze ? "cloze" : null];
+        else if (p && info.factual) list = ["flashcards", info.cloze ? "cloze" : null, info.quiz ? "quiz" : null, !info.quiz && !info.cloze && info.notes ? "speednotes" : null];
+        else if (p && info.conceptual) list = ["flashcards", quizOr, ready("elaborate") ? "elaborate" : null, info.cloze ? "cloze" : null];
+        else list = [ai && info.procedural ? "worked" : null, "flashcards", info.quiz ? "quiz" : null, info.cloze ? "cloze" : null, !info.quiz && !info.cloze && info.notes ? "speednotes" : null];
         break;
       case "review":
         // Errors are for review, once the basics are in place (not first learning).
-        list = ["flashcards", info.quiz ? "quiz" : info.cloze ? "cloze" : null, ready("spoterror") ? "spoterror" : null, ready("contrast") ? "contrast" : null];
         fallback = ["flashcards", "quiz"];
+        if (p && info.procedural) list = [ai ? "worked" : null, "flashcards", ready("spoterror") ? "spoterror" : null, quizOr];
+        else if (p && info.factual) list = ["flashcards", info.cloze ? "cloze" : null, info.quiz ? "quiz" : null, !p.vocabulary && ready("contrast") ? "contrast" : null];
+        else if (p && info.conceptual) list = ["flashcards", quizOr, p.confusables && ready("contrast") ? "contrast" : null, ready("spoterror") ? "spoterror" : null];
+        else list = ["flashcards", quizOr, ready("spoterror") ? "spoterror" : null, ready("contrast") ? "contrast" : null];
         break;
       case "deepen":
-        list = [ready("elaborate") ? "elaborate" : null, ready("contrast") ? "contrast" : null, minutes >= 25 ? "sketch" : null, ai ? "feynman" : null, ai && info.procedural ? "worked" : null];
         fallback = ["sketch", "speednotes"];
+        if (p && info.procedural) list = [ai ? "worked" : null, ready("spoterror") ? "spoterror" : null, ai ? "feynman" : null, p.confusables && ready("contrast") ? "contrast" : null];
+        // Word lists: telling look-alike words apart and using them in context, not "why" questions.
+        else if (p && p.vocabulary) list = [ready("contrast") ? "contrast" : null, info.cloze ? "cloze" : null, "flashcards"];
+        else if (p && info.factual) list = [ready("elaborate") ? "elaborate" : null, ready("contrast") ? "contrast" : null, info.map || p.visual ? "mindmap" : null, ai ? "feynman" : null];
+        else if (p) list = [ready("elaborate") ? "elaborate" : null, p.confusables && ready("contrast") ? "contrast" : null, p.visual || minutes >= 25 ? "sketch" : null, ai ? "feynman" : null];
+        else list = [ready("elaborate") ? "elaborate" : null, ready("contrast") ? "contrast" : null, minutes >= 25 ? "sketch" : null, ai ? "feynman" : null, ai && info.procedural ? "worked" : null];
         break;
       case "exam":
-        list = [ready("mockexam") ? "mockexam" : null, info.quiz ? "quiz" : null, info.cards ? "flashcards" : null];
         fallback = ["quiz", "flashcards"];
+        list = [ready("mockexam") ? "mockexam" : null, p && info.procedural && ai ? "worked" : null, info.quiz ? "quiz" : null, info.cards ? "flashcards" : null];
         break;
       default:
         return null;
     }
-    list = list.filter(Boolean);
+    list = [...new Set(list.filter(Boolean))];
     return (list.length ? list : fallback).slice(0, cap);
   }
 
@@ -320,6 +380,14 @@
 
   /** A sensible custom plan from what's in the deck(s), ordered by strength of evidence. */
   function recommendMethods(info) {
+    if (info.profile) {
+      // Retrieval practice first (it suits every kind of material), then the best fits for this one.
+      const core = info.cards ? ["flashcards"] : info.quiz ? ["quiz"] : [];
+      const rest = ORDER.filter((m) => !core.includes(m) && m !== "mockexam" && availability(m, info)[1])
+        .sort((a, b) => methodWeight(b, info) / WEIGHTS[b] - methodWeight(a, info) / WEIGHTS[a]);
+      const out = [...core, ...rest].slice(0, 4);
+      return out.length ? out : ["flashcards", "quiz"];
+    }
     const out = [];
     if (info.cards) out.push("flashcards");
     if (info.quiz) out.push("quiz");
@@ -347,6 +415,9 @@
         el("p", null, p.summary),
         el("p", { class: "small soft" }, el("strong", null, "Evidence: "), p.numbers)));
     });
+    if (keys.some((k) => SCIENCE.principles[k] && /\b[gd] [=≈]/.test(SCIENCE.principles[k].numbers))) {
+      PS.add(body, el("p", { class: "tiny muted" }, "Reading the numbers: g and d show how big a difference a method makes. Roughly, 0.2 is small, 0.5 is medium and 0.8 is large."));
+    }
     const sources = keys.flatMap((k) => (SCIENCE.principles[k] && SCIENCE.principles[k].sources) || []).slice(0, 4);
     if (sources.length) PS.add(body, el("details", { class: "why-sources" }, el("summary", { class: "small" }, "Sources"),
       el("ul", { class: "small" }, sources.map(([label, url]) => el("li", null, el("a", { href: url, target: "_blank", rel: "noopener" }, label))))));
@@ -376,6 +447,29 @@
   };
 
   const selectedSummaries = () => CTX.decks.filter((d) => setup.deckIds.includes(d.id));
+
+  // Gemini reads each deck once to tell what kind of knowledge it holds (saved on the deck);
+  // fetched in the background and the plan re-tailors when it arrives.
+  const profileJobs = new Map();
+  function ensureProfiles(onChange) {
+    if (!aiOn()) return;
+    selectedSummaries()
+      .filter((d) => (!d.profile || d.profile.stale) && !profileJobs.has(d.id) && (d.flash_count + d.quiz_count > 0 || d.has_notes))
+      .forEach((d) => {
+        const job = { done: false };
+        profileJobs.set(d.id, job);
+        api.post("api/ai.php", { action: "profile", deck_id: d.id })
+          .then((r) => { if (r.profile) d.profile = r.profile; })
+          .catch(() => {})
+          .finally(() => { job.done = true; onChange(); });
+      });
+  }
+  const DOMAIN_ICON = {
+    math: "calculator-outline", physical_science: "flask-outline", life_science: "leaf-outline", computing: "code-slash-outline", engineering: "construct-outline",
+    language: "language-outline", humanities: "library-outline", social_science: "people-outline", business: "briefcase-outline", health: "medkit-outline",
+    law: "scale-outline", arts: "color-palette-outline", other: "school-outline",
+  };
+  const listJoin = (xs) => (xs.length < 2 ? xs.join("") : xs.slice(0, -1).join(", ") + " and " + xs[xs.length - 1]);
 
   // Session type: the exam plan's choice, else the type that fits the deck (or Custom if that's what you use).
   (function initType() {
@@ -423,9 +517,11 @@
     const right = el("aside", { class: "plan-panel panel" });
     PS.add(wrap, el("div", { class: "setup-grid" }, left, right));
 
-    /** Re-pick a session type's methods when the deck or time changes. */
+    /** Re-pick a session type's methods when the deck, time or topic profile changes. */
     const refresh = () => {
+      ensureProfiles(refresh);
       if (setup.type !== "custom") setup.methods = typeMethods(setup.type, deckInfo(selectedSummaries()), setup.minutes);
+      drawTopic();
       drawTypes();
       drawMethods();
       drawGoalHint();
@@ -469,7 +565,7 @@
       el("div", { class: "row between" },
         el("h2", { class: "section-title" }, el("span", { class: "step-num" }, "1"), "What are you studying?"),
         el("div", { class: "row" },
-          CTX.decks.length > 1 ? el("label", { class: "switch small", title: "Interleave related decks" }, mixToggle, el("span", { class: "track" }), "Mix decks", whyBtn("mix", "")) : null,
+          CTX.decks.length > 1 ? el("label", { class: "switch small", title: "Mix related decks" }, mixToggle, el("span", { class: "track" }), "Mix decks", whyBtn("mix", "")) : null,
           CTX.loggedIn ? el("a", { class: "ui-btn sm ghost", href: "create.php?then=study" }, icon("add"), "New deck") : null)),
       CTX.loggedIn ? null : el("div", { class: "callout mt-2", style: { marginBottom: "12px" } }, icon("person-circle-outline"),
         el("div", { class: "grow" }, el("strong", null, "Studying as a guest."), " Log in to use saved decks, AI generation and spaced repetition."),
@@ -477,6 +573,34 @@
       mixHint, deckGrid));
 
     // ---- 2. Session type (+ methods) ----
+    const topicNote = el("div", { class: "topic-note", "aria-live": "polite" });
+    const drawTopic = () => {
+      topicNote.innerHTML = "";
+      const sel = selectedSummaries();
+      if (!aiOn() || !sel.length) return;
+      const info = deckInfo(sel);
+      const p = info.profile;
+      if (!p) {
+        if (sel.some((d) => profileJobs.has(d.id) && !profileJobs.get(d.id).done)) {
+          PS.add(topicNote, el("div", { class: "topic-card is-reading" }, icon("sparkles-outline"), el("span", { class: "small soft" }, "Reading your topic to tailor the session…")));
+        }
+        return;
+      }
+      const kind = p.procedures >= Math.max(p.facts, p.concepts) ? "procedures" : p.facts >= p.concepts ? "facts" : "concepts";
+      const label = { procedures: "problem-solving steps", facts: "facts to remember", concepts: "ideas and how they connect" }[kind];
+      const tips = [];
+      if (info.procedural) tips.push("worked examples that fade the help", "spotting errors in solutions");
+      if (info.factual) tips.push(p.vocabulary ? "flashcards and fill-in-the-blanks, spaced out" : "recall practice: flashcards, fill-in-the-blanks and quizzes");
+      if (info.conceptual) tips.push("explaining why and how", ...(p.confusables ? ["comparing look-alike ideas"] : []), ...(p.visual ? ["sketching it from memory"] : []));
+      if (!tips.length) tips.push("a mix of recall and explaining");
+      PS.add(topicNote, el("div", { class: "topic-card" }, el("span", { class: "topic-icon" }, icon(DOMAIN_ICON[p.domain] || "school-outline")),
+        el("div", { class: "grow" },
+          el("div", null, el("strong", null, "Tailored to " + (p.topic || "your topic")), el("span", { class: "small soft" }, ` · mostly ${label} (${p[kind]}%)`)),
+          el("p", { class: "small soft" }, "So sessions lean on " + listJoin(tips) + "."),
+          p.vocabulary && info.mixed ? el("p", { class: "small soft" }, "Tip: study vocabulary decks one at a time. Mixing word lists doesn't help.") : null,
+          info.procedural && sel.length > 1 && !setup.interleave ? el("p", { class: "small soft" }, "Tip: turn on Alternate methods so problem types are mixed.") : null),
+        whyBtn("subject", "Why?")));
+    };
     const typeGrid = el("div", { class: "type-grid", role: "radiogroup", "aria-label": "Session type" });
     const typeDetail = el("div", { class: "type-detail" });
     const methodBox = el("div", { class: "method-groups" });
@@ -502,7 +626,7 @@
           el("div", { class: "type-methods" }, el("span", { class: "small soft" }, "This session uses"),
             setup.methods.map((m) => el("span", { class: "method-chip", style: { "--m": METHODS[m].color } }, icon(METHODS[m].icon), METHODS[m].label, whyBtn(m, "")))),
           el("button", { type: "button", class: "ui-btn sm ghost", onclick: () => { setup.type = "custom"; store.set("ps_session_type", "custom"); refresh(); } }, icon("options-outline"), "Customise")),
-          el("p", { class: "hint mt-2" }, "Every session opens with a warm-up and ends with an exit ticket. ", whyBtn("types", "How sessions are built")));
+          el("p", { class: "hint mt-2" }, "Every session starts with a warm-up and ends with a short wrap-up. ", whyBtn("types", "How sessions are built")));
       }
     };
     const bookends = el("input", { type: "checkbox" });
@@ -535,7 +659,7 @@
         PS.add(methodBox, el("div", { class: "method-group" }, el("div", { class: "group-head" }, el("strong", null, name), el("span", { class: "small soft" }, sub)), grid));
       });
       PS.add(methodBox, el("div", { class: "row between mt-2" },
-        el("label", { class: "switch small" }, bookends, el("span", { class: "track" }), "Warm-up and exit ticket", whyBtn("types", "")),
+        el("label", { class: "switch small" }, bookends, el("span", { class: "track" }), "Warm-up and wrap-up", whyBtn("types", "")),
         el("button", { type: "button", class: "ui-btn sm soft", onclick: () => {
           setup.methods = recommendMethods(deckInfo(selectedSummaries()));
           drawMethods();
@@ -547,7 +671,9 @@
     drawMethods();
     PS.add(left, el("section", { class: "panel pad stack" },
       el("h2", { class: "section-title" }, el("span", { class: "step-num" }, "2"), "What kind of session?"),
-      typeGrid, typeDetail, methodBox));
+      topicNote, typeGrid, typeDetail, methodBox));
+    drawTopic();
+    ensureProfiles(refresh);
 
     // ---- 3. Time + goal ----
     const custom = el("input", { type: "number", class: "input", min: "5", max: "240", step: "5", "aria-label": "Custom minutes", style: { width: "92px" } });
@@ -591,7 +717,7 @@
       el("h2", { class: "section-title" }, el("span", { class: "step-num" }, "3"), "How long, and what for?"),
       el("div", { class: "field" }, el("span", { class: "label" }, "Focus time"), durChips),
       el("div", { class: "row", style: { gap: "28px", alignItems: "flex-end" } },
-        el("div", { class: "field" }, el("span", { class: "row label", style: { gap: "6px" } }, "Break rhythm (minutes study + break)", whyBtn("break", "")), rhythm),
+        el("div", { class: "field" }, el("span", { class: "row label", style: { gap: "6px" } }, "Breaks (minutes of study + minutes of break)", whyBtn("break", "")), rhythm),
         el("label", { class: "switch", title: "Alternate between methods so the same material comes back after a gap" }, inter, el("span", { class: "track" }), "Alternate methods")),
       el("div", { class: "field" }, el("label", null, "Session goal ", el("span", { class: "muted" }, "(optional)")), goalHint, goal,
         el("span", { class: "hint" }, "A specific goal helps you focus. At the end you'll check whether you got there."))));
@@ -615,7 +741,7 @@
       PS.add(planBody, el("div", { class: "plan-summary" },
         el("div", null, el("strong", null, fmtMin(focus)), el("span", null, "focus")),
         el("div", null, el("strong", null, String(plan.length - breaks.length)), el("span", null, "tasks")),
-        el("div", null, el("strong", null, breaks.length ? fmtMin(focus + breaks.reduce((s, b) => s + b.sec, 0) / 60) : "—"), el("span", null, breaks.length ? "with breaks" : "no breaks"))));
+        el("div", null, el("strong", null, fmtMin(focus + breaks.reduce((s, b) => s + b.sec, 0) / 60)), el("span", null, breaks.length ? "with breaks" : "no breaks"))));
       const list = el("ol", { class: "plan-list" });
       let shown = -1;
       plan.forEach((t) => {
@@ -845,7 +971,7 @@
       if (R.workspace.el) ui.workspace.appendChild(R.workspace.el);
     } else {
       R.workspace = {};
-      PS.add(ui.workspace, el("div", { class: "panel empty" }, el("p", null, "Unknown task type.")));
+      PS.add(ui.workspace, el("div", { class: "panel empty" }, el("p", null, "This step couldn't load. Skip to the next one.")));
     }
     if (!resuming && i > 0) chime(t.kind === "break" ? "break" : "next");
     saveSnapshot();
@@ -1139,9 +1265,9 @@
 
   function showHelp() {
     const rows = [
-      ["Space", "Flip card / reveal"], ["1 – 4", "Rate a card (Again · Hard · Good · Easy) or pick an answer"],
-      ["1 – 3", "After answering a quiz: how sure were you (Guess · Unsure · Sure)"],
-      ["1 – 4", "Tell Them Apart: sort into a column · Spot the Error (cards): True / False"], ["← →", "Mock exam: previous / next question"],
+      ["Space", "Flip card / reveal"], ["1 to 4", "Rate a card (Again · Hard · Good · Easy) or pick an answer"],
+      ["1 to 3", "After answering a quiz: how sure were you (Guess · Unsure · Sure)"],
+      ["1 to 4", "Tell Them Apart: sort into a column · Spot the Error (cards): True / False"], ["← →", "Mock exam: previous / next question"],
       ["Enter", "Submit / continue"], ["N", "Next task"], ["P", "Pause / resume"], ["F", "Focus mode"], ["T", "Park a distracting thought for later"], ["E", "Explain this card (AI)"], ["?", "This help"],
     ];
     modal({ title: "Keyboard shortcuts", size: "sm", body: el("table", { class: "keys" }, rows.map(([k, d]) => el("tr", null, el("td", null, el("span", { class: "kbd" }, k)), el("td", null, d)))), actions: [{ label: "Got it", variant: "primary" }] });

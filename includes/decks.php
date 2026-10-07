@@ -42,7 +42,7 @@ function deck_summaries(int $userId): array
         ? "CASE WHEN d.cloze_json IS JSON ARRAY THEN json_array_length(CAST(d.cloze_json AS json)) ELSE 0 END"
         : "json_array_length(CASE WHEN json_valid(d.cloze_json) THEN d.cloze_json ELSE '[]' END)";
     $stmt = db()->prepare(<<<SQL
-        SELECT d.id, d.title, d.subject, d.description, d.color, d.source, d.share_token,
+        SELECT d.id, d.title, d.subject, d.description, d.color, d.source, d.share_token, d.profile_json, length(d.notes) AS notes_len,
                d.created_at, d.updated_at, d.last_studied_at,
                CASE WHEN d.mindmap_json != '' THEN 1 ELSE 0 END AS has_mindmap,
                $clozeCount AS cloze_count,
@@ -67,7 +67,12 @@ function deck_summaries(int $userId): array
         }
         $r['mastery'] = (int) round(((float) $r['mastery']) * 100);
         $r['shared'] = $r['share_token'] !== null;
-        unset($r['share_token']);
+        $r['profile'] = deck_profile_decode((string) $r['profile_json']);
+        if ($r['profile']) {
+            // Out of date once the deck has changed a lot; the session page then refreshes it.
+            $r['profile']['stale'] = ($r['profile']['sig'] ?? '') !== deck_profile_signature($r['title'], $r['subject'], $r['flash_count'] + $r['quiz_count'], (int) $r['notes_len']);
+        }
+        unset($r['share_token'], $r['profile_json'], $r['notes_len']);
     }
     return $rows;
 }
@@ -130,7 +135,24 @@ function deck_public(array $d): array
         'created_at'      => $d['created_at'],
         'updated_at'      => $d['updated_at'],
         'last_studied_at' => $d['last_studied_at'],
+        'profile'         => deck_profile_decode((string) ($d['profile_json'] ?? '')),
     ];
+}
+
+/** Saved study profile (what kind of knowledge the deck holds), or null if none yet. */
+function deck_profile_decode(string $json): ?array
+{
+    $p = $json !== '' ? json_decode($json, true) : null;
+    return is_array($p) && isset($p['facts'], $p['concepts'], $p['procedures']) ? $p : null;
+}
+
+/**
+ * What a deck's profile was computed from. When this changes enough (new title or
+ * subject, the deck grew or shrank a lot), the profile is worked out again.
+ */
+function deck_profile_signature(string $title, string $subject, int $items, int $notesLength): string
+{
+    return substr(md5(mb_strtolower(trim($title . '|' . $subject)) . '|' . intdiv($items, 8) . '|' . intdiv($notesLength, 4000)), 0, 12);
 }
 
 // ---- Input normalisation --------------------------------------------------
@@ -333,7 +355,7 @@ function deck_update(int $userId, int $deckId, array $in): void
         if (array_key_exists($field, $in)) {
             $v = clean_text($in[$field], $max);
             if ($field === 'title' && $v === '') {
-                json_error('Deck title cannot be empty.');
+                json_error('Give your deck a title.');
             }
             $sets[] = "$field = ?";
             $vals[] = $v;
@@ -464,7 +486,7 @@ function user_stats(int $userId, string $tz, int $days = 119): array
     $today = gmdate('Y-m-d', time() + $off * 60);
     $isActive = static fn(?array $a) => $a && ($a['min'] > 0 || $a['reviews'] > 0);
 
-    // Streak: consecutive active days ending today (or yesterday — today isn't over yet).
+    // Streak: consecutive active days ending today (or yesterday, as today isn't over yet).
     $streak = 0;
     $cursor = time() + $off * 60;
     if (!$isActive($activity[$today] ?? null)) {

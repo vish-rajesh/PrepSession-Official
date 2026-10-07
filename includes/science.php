@@ -15,8 +15,8 @@ function science_principles(): array
             'title'   => 'Retrieval practice: test yourself instead of rereading',
             'icon'    => 'flash-outline',
             'summary' => 'Pulling an answer out of memory strengthens that memory far more than reading it again. It works even when you only answer in your head, and frequent low-stakes quizzing also lowers test anxiety.',
-            'numbers' => 'Practice tests beat restudying by about half a standard deviation (g = 0.51 across 217 studies) and boost real classroom results by a similar amount (g = 0.50). Low-stakes quizzes reduced test anxiety (g = −0.52). Rereading and highlighting were rated low-utility.',
-            'in_app'  => 'Every method is a form of retrieval: flashcards, quizzes, blurting (Speed Notes), fill-in-the-blanks, recalling a mind map, and explaining (Feynman). Notes stay hidden while you recall; key takeaways appear only after the session.',
+            'numbers' => 'Practice tests beat restudying by about half a standard deviation (g = 0.51 across 217 studies) and boost real classroom results by a similar amount (g = 0.50). Low-stakes quizzes reduced test anxiety (g = −0.52). Rereading and highlighting were rated among the least useful techniques.',
+            'in_app'  => 'Every method is a form of retrieval: flashcards, quizzes, Speed Notes (writing down everything you remember), fill-in-the-blanks, recalling a mind map, and explaining (Feynman). Notes stay hidden while you recall; key takeaways appear only after the session.',
             'sources' => [
                 ['Dunlosky et al. (2013), Psychological Science in the Public Interest', 'https://doi.org/10.1177/1529100612453266'],
                 ['Adesope, Trevisan & Sundararajan (2017), Review of Educational Research', 'https://doi.org/10.3102/0034654316689306'],
@@ -29,7 +29,7 @@ function science_principles(): array
             'title'   => 'Spacing: the same study time, spread out, lasts much longer',
             'icon'    => 'calendar-outline',
             'summary' => 'Reviews spread over days beat the same amount of cramming. The ideal gap grows with how long you need to remember: for a test a week away, review after about a day; for a test a month away, after about a week and a half.',
-            'numbers' => 'In a study of 1,350+ people, the best gap was roughly 10–20% of the time until the test, and good spacing could double retention compared with cramming.',
+            'numbers' => 'In a study of 1,350+ people, the best gap was roughly 10 to 20% of the time until the test, and good spacing could double retention compared with cramming.',
             'in_app'  => 'Exam plans space your sessions at ~15% of the time remaining (weekly when the exam is far off, daily at the end) and always include a review the day before. Cards that would next be due after the exam are pulled forward.',
             'sources' => [
                 ['Cepeda, Vul, Rohrer, Wixted & Pashler (2008), Psychological Science', 'https://escholarship.org/uc/item/0kp5q19x'],
@@ -41,7 +41,7 @@ function science_principles(): array
             'icon'    => 'repeat-outline',
             'summary' => 'Getting something right once is not the finish line. Recalling it correctly in each of several spaced sessions produces dramatically more durable memory than the same number of correct answers in one sitting.',
             'numbers' => 'One week later, students remembered 68% of items they had recalled once in each of three sessions, versus 26% when all three correct recalls happened in a single session.',
-            'in_app'  => 'New cards must be recalled across short learning steps (1 min, 10 min) before they graduate, missed quiz questions come back later in the same round until you get them right, and the spaced-repetition scheduler brings each card back in later sessions.',
+            'in_app'  => 'New cards must be recalled across short learning steps (1 min, 10 min) before they count as learned, missed quiz questions come back later in the same round until you get them right, and the spaced-repetition scheduler brings each card back in later sessions.',
             'sources' => [
                 ['Rawson & Dunlosky (2022), Current Directions in Psychological Science', 'https://journals.sagepub.com/doi/full/10.1177/09637214221100484'],
             ],
@@ -51,7 +51,7 @@ function science_principles(): array
             'icon'    => 'pulse-outline',
             'summary' => 'Each card has its own memory model: how difficult it is for you, how stable the memory is, and the probability you could recall it right now. Cards come back just as that probability drops to your chosen target (default 90%).',
             'numbers' => 'On an open benchmark of ~10,000 real study collections, FSRS-6 predicted recall more accurately than the classic SM-2 algorithm in 99.6% of them, so it wastes fewer reviews on cards you already know.',
-            'in_app'  => 'PrepSession uses FSRS-6 (ported from the official open-source implementation and tested to match it exactly). You can trade review time for retention in Settings.',
+            'in_app'  => 'PrepSession uses FSRS-6 (ported from the official open-source implementation and tested to match it exactly). In Settings, you can choose fewer reviews or a higher memory target.',
             'sources' => [
                 ['FSRS algorithm (Open Spaced Repetition)', 'https://github.com/open-spaced-repetition/awesome-fsrs/wiki/The-Algorithm'],
                 ['SRS benchmark (Open Spaced Repetition)', 'https://github.com/open-spaced-repetition/srs-benchmark'],
@@ -82,7 +82,7 @@ function science_principles(): array
             'title'   => 'Elaboration: ask why, and connect ideas',
             'icon'    => 'bulb-outline',
             'summary' => 'Asking "why is this true?" or "how does this connect to that?" links a new fact to what you already know, which makes it easier to understand and recall. It works best once you know a little about the topic. Making up your own examples also helps, but people overrate their own examples unless they compare them with an expert one.',
-            'numbers' => 'Elaborative interrogation was rated moderate-utility in the largest review of study techniques, with stronger effects for learners with some prior knowledge. Studying concrete examples improved classification of abstract concepts (d = 0.74–1.67). Generating examples gave moderate gains, but learners judged their own examples too optimistically; classifying given examples worked better.',
+            'numbers' => 'Asking "why?" (elaborative interrogation) was rated moderately useful in the largest review of study techniques, with stronger effects for learners with some prior knowledge. Studying concrete examples improved classification of abstract concepts (d = 0.74 to 1.67). Generating examples gave moderate gains, but learners judged their own examples too optimistically; classifying given examples worked better.',
             'in_app'  => 'Why & How shows a fact from your deck and asks why it\'s true, or how it connects to another card. You write a short answer, then check your reasoning (with AI feedback and a model answer when available). "Give an example" prompts only appear with AI on, so your example is always compared with an expert one.',
             'sources' => [
                 ['Dunlosky et al. (2013): elaborative interrogation and self-explanation', 'https://doi.org/10.1177/1529100612453266'],
@@ -155,8 +155,8 @@ function science_principles(): array
             'title'   => 'Session structure: warm up, learn, practise, deepen, wrap up',
             'icon'    => 'layers-outline',
             'summary' => 'Good lessons start with a few minutes recalling what came before, introduce new material in small steps with practice after each, and close by pulling out the main ideas. Different session types fit different moments: first learning, keeping things fresh, deep understanding, and exam practice.',
-            'numbers' => 'Rosenshine\'s research-based principles begin with a short daily review and present new material in small steps with practice. Generative activities (self-testing, explaining, mapping, drawing, teaching) each improved learning in most experiments (median d ≈ 0.4–0.8).',
-            'in_app'  => 'Pick a session type and PrepSession builds it in phases: a warm-up (a pre-test on new material, or a 2-minute brain dump of what you remember), learning, practice, deeper work, then an exit ticket where you write the main points from memory and name what\'s still fuzzy. That fuzzy point is offered as your next session\'s goal.',
+            'numbers' => 'Rosenshine\'s research-based principles begin with a short daily review and present new material in small steps with practice. Generative activities (self-testing, explaining, mapping, drawing, teaching) each improved learning in most experiments (median d ≈ 0.4 to 0.8).',
+            'in_app'  => 'Pick a session type and PrepSession builds it in phases: a warm-up (a pre-test on new material, or a 2-minute brain dump of what you remember), learning, practice, deeper work, then a wrap-up where you write the main points from memory and name what\'s still fuzzy. That fuzzy point is offered as your next session\'s goal.',
             'sources' => [
                 ['Rosenshine (2012), American Educator: Principles of Instruction', 'https://doe.louisiana.gov/docs/default-source/literacy/rosenshine-research-based-strategies.pdf?sfvrsn=d613d196_3'],
                 ['Fiorella & Mayer (2016), Educational Psychology Review', 'https://eric.ed.gov/?id=EJ1120458'],
@@ -183,11 +183,23 @@ function science_principles(): array
                 ['Brunmair & Richter (2019), Psychological Bulletin', 'https://www.researchgate.net/publication/335004545_Similarity_matters_A_meta-analysis_of_interleaved_learning_and_its_moderators'],
             ],
         ],
+        'subject_fit' => [
+            'title'   => 'Match the method to the kind of knowledge',
+            'icon'    => 'options-outline',
+            'summary' => 'Facts, concepts and procedures are learned differently. Facts (definitions, vocabulary, dates, formulas) stick through retrieval practice spaced over time. Procedures (solving equations, balancing reactions, writing code) are learned from worked examples whose help fades, plus practice that mixes problem types so you learn which method fits which problem. Concepts (the why and how) grow from explaining, comparing look-alike ideas and drawing them.',
+            'numbers' => 'The Knowledge-Learning-Instruction framework links each kind of knowledge to the learning it needs: memory and fluency, induction and refinement, or understanding and sense-making. In maths, mixing problem types instead of practising one type at a time raised scores on a test a month later (d = 0.79, 126 seventh-graders). Retrieval practice and spacing were rated the most broadly useful techniques across subjects.',
+            'in_app'  => 'Gemini reads each deck once and estimates its mix of facts, concepts and procedures, and whether it is vocabulary, has look-alike ideas or is visual. Sessions then give more time to the methods that fit: worked examples and error-spotting for problem-solving topics, flashcards and fill-in-the-blanks for memorising, explaining and comparing for ideas. Gemini only classifies the material; the method choices follow these research findings.',
+            'sources' => [
+                ['Koedinger, Corbett & Perfetti (2012), Cognitive Science: the Knowledge-Learning-Instruction framework', 'https://doi.org/10.1111/j.1551-6709.2012.01245.x'],
+                ['Rohrer, Dedrick & Stershic (2015), Journal of Educational Psychology: interleaved practice improves mathematics learning', 'https://eric.ed.gov/?id=EJ1071568'],
+                ['Dunlosky et al. (2013), Psychological Science in the Public Interest: effective learning techniques', 'https://doi.org/10.1177/1529100612453266'],
+            ],
+        ],
         'metacognition' => [
             'title'   => 'Know what you know: confidence and calibration',
             'icon'    => 'speedometer-outline',
             'summary' => 'Our feeling of having learned is unreliable: cramming feels effective because it\'s fluent, even when it isn\'t. Rating your confidence and comparing it to results fixes that. Errors you were sure about are the easiest to correct once you see the right answer.',
-            'numbers' => 'Learners rated massed study as better than spaced study even after their own scores showed the opposite. Confident errors are corrected more readily than unsure ones (the hypercorrection effect).',
+            'numbers' => 'Learners rated cramming as better than spacing even after their own scores showed the opposite. Confident errors are corrected more readily than unsure ones (the hypercorrection effect).',
             'in_app'  => 'Quizzes ask how sure you are before showing the answer, sessions and the dashboard show how often "sure" was actually right, and confident mistakes are flagged for extra attention. With "Type answers" on, flashcards compare your answer with the real one word by word (which key ideas you got, which you missed) and suggest a rating, because judging against a clear standard cuts overconfidence.',
             'sources' => [
                 ['Kornell & Bjork (2008), Psychological Science', 'https://bjorklab.psych.ucla.edu/wp-content/uploads/sites/13/2016/07/Kornell_Bjork_2008_PsychScience.pdf'],
@@ -265,6 +277,7 @@ function science_for_methods(): array
         'park'       => ['distraction'],
         'break'      => ['breaks'],
         'mix'        => ['interleaving'],
+        'subject'    => ['subject_fit', 'worked', 'interleaving'],
         'types'      => ['session_design', 'pretesting', 'elaboration'],
     ];
 }

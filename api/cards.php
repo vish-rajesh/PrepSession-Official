@@ -31,7 +31,7 @@ switch ($action) {
 
     case 'update':
         $card = card_find($userId, (int) ($body['id'] ?? 0));
-        if (!$card) json_error('Card not found.', 404);
+        if (!$card) json_error("We couldn't find that card. It may have been deleted.", 404);
         $items = $card['kind'] === 'quiz'
             ? normalize_quiz_items([$body + ['choices' => json_decode($card['choices_json'], true)]])
             : normalize_flash_items([$body]);
@@ -53,13 +53,13 @@ switch ($action) {
 
     case 'review':
         $card = card_find($userId, (int) ($body['id'] ?? 0));
-        if (!$card) json_error('Card not found.', 404);
+        if (!$card) json_error("We couldn't find that card. It may have been deleted.", 404);
         $confidence = in_array($body['confidence'] ?? null, ['guess', 'unsure', 'sure'], true) ? $body['confidence'] : null;
         $rating = (int) ($body['rating'] ?? 0);
         if (isset($body['correct'])) {
             $rating = srs_rating_from_quiz(!empty($body['correct']), $confidence);
         }
-        if ($rating < 1 || $rating > 4) json_error('Rating must be 1-4.');
+        if ($rating < 1 || $rating > 4) json_error('Pick a rating from 1 to 4.');
 
         $settings = get_user_settings($userId);
         $now = time();

@@ -1,5 +1,5 @@
 /**
- * deck.php — view and edit one deck: flashcards, quiz, mind map, fill-in-the-blanks, notes.
+ * deck.php: view and edit one deck: flashcards, quiz, mind map, fill-in-the-blanks, notes.
  * Card edits save immediately via api/cards.php; deck-level fields (notes,
  * summary, mind map, passages) autosave via api/decks.php.
  */

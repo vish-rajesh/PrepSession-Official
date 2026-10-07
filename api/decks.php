@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     if ($action === 'get') {
         $deck = deck_full($userId, (int) ($_GET['id'] ?? 0));
-        if (!$deck) json_error('Deck not found.', 404);
+        if (!$deck) json_error("We couldn't find that deck. It may have been deleted.", 404);
         json_response(['ok' => true, 'deck' => $deck]);
     }
 
@@ -51,7 +51,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
 
     if ($action === 'export') {
         $deck = deck_full($userId, (int) ($_GET['id'] ?? 0));
-        if (!$deck) json_error('Deck not found.', 404);
+        if (!$deck) json_error("We couldn't find that deck. It may have been deleted.", 404);
         $format = $_GET['format'] ?? 'csv';
         $slug = trim(preg_replace('/[^a-z0-9]+/', '-', strtolower($deck['title'])) ?? 'deck', '-') ?: 'deck';
 
@@ -185,7 +185,7 @@ function parse_import(string $text): array
         $pair = null;
         if (str_contains($line, "\t")) {
             $pair = explode("\t", $line, 2);
-        } elseif (preg_match('/^(.+?)\s+[-–—]\s+(.+)$/u', $line, $m)) {
+        } elseif (preg_match('/^(.+?)\s+[-\x{2013}\x{2014}]\s+(.+)$/u', $line, $m)) {
             $pair = [$m[1], $m[2]];
         } elseif (preg_match('/^([^:]{1,120}):\s+(.+)$/u', $line, $m)) {
             $pair = [$m[1], $m[2]];

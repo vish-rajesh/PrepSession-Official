@@ -136,14 +136,14 @@ function voice_tts_file(int $userId, string $text, string $voiceId, float $speed
 function voice_stt(int $userId, array $file, float $clientSeconds, string $language = ''): array
 {
     if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK || !is_uploaded_file($file['tmp_name'] ?? '')) {
-        throw new VoiceException('No recording was received. Please try again.', 422);
+        throw new VoiceException("We didn't get a recording. Try again.", 422);
     }
     if ((int) $file['size'] > STT_MAX_BYTES) {
         throw new VoiceException('That recording is too long. Keep spoken answers under 3 minutes.', 413);
     }
     $mime = (string) (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
     if (!preg_match('#^(audio|video)/#', $mime) && $mime !== 'application/octet-stream') {
-        throw new VoiceException('That file is not audio.', 415);
+        throw new VoiceException("That file isn't a recording. Try recording again.", 415);
     }
     $estimate = max(1.0, min(STT_MAX_SECONDS, $clientSeconds));
     if (voice_remaining($userId)['seconds'] < $estimate) {
@@ -172,7 +172,7 @@ function voice_stt(int $userId, array $file, float $clientSeconds, string $langu
     }
     $res = json_decode($body, true);
     if (!is_array($res)) {
-        throw new VoiceException('The transcription service returned something unexpected. Please try again.', 502);
+        throw new VoiceException("Couldn't turn your recording into text. Try again.", 502);
     }
     // Bill by what the service actually heard when it tells us, else by the recorder's clock.
     $seconds = $estimate;
@@ -253,10 +253,10 @@ function voice_fail(int $status, string $body, ?string $err): never
     }
     error_log('[PrepSession voice] HTTP ' . $status . ' ' . ($err ?? mb_substr($detail ?: $body, 0, 300)));
     $msg = match (true) {
-        $err !== null      => 'Could not reach the voice service. Your browser\'s voice will be used instead.',
-        $status === 401    => is_dev() ? 'ElevenLabs rejected the API key (401). Check ELEVENLABS_API_KEY in config.local.php.' : 'Voice is not available right now.',
-        $status === 429    => 'The voice service is busy. Try again in a moment.',
-        default            => is_dev() && $detail !== '' ? 'Voice service error: ' . mb_substr($detail, 0, 200) : 'The voice service had a problem. Your browser\'s voice will be used instead.',
+        $err !== null      => "Couldn't reach the AI voice. Your browser's own voice will be used instead.",
+        $status === 401    => is_dev() ? 'ElevenLabs rejected the API key (401). Check ELEVENLABS_API_KEY in config.local.php.' : "AI voice isn't available right now. Your browser's own voice will be used instead.",
+        $status === 429    => 'The AI voice is busy. Wait a moment, then try again.',
+        default            => is_dev() && $detail !== '' ? 'Voice service error: ' . mb_substr($detail, 0, 200) : "The AI voice had a problem. Your browser's own voice will be used instead.",
     };
     throw new VoiceException($msg, $status === 429 ? 429 : 502);
 }

@@ -22,7 +22,7 @@
       btn.disabled = true;
       try {
         const res = await api.post("api/auth.php", { action: "resend_verification" });
-        window.PS.toast(res.already ? "Your email is already verified." : res.message, "success");
+        window.PS.toast(res.already ? "Your email is already confirmed." : res.message, "success");
         if (res.dev_link) { const a = $(".verify-dev"); if (a) a.href = res.dev_link; }
       } catch (err) {
         window.PS.toast(err.message, "error");
@@ -120,7 +120,7 @@
       fd.forEach((value, key) => (payload[key] = value));
 
       if (action === "register" && !fd.get("terms")) {
-        showMessage(form, "Please accept the terms to continue.");
+        showMessage(form, "Tick the box to accept the terms, then continue.");
         return;
       }
       if (!payload.email || (action !== "login" && String(payload.password || "").length < 8)) {
@@ -180,7 +180,7 @@
         try {
           await api.post("api/auth.php", { action: "logout" });
         } catch (_) {
-          /* ignore — we're leaving anyway */
+          /* ignore: we're leaving anyway */
         }
         location.href = "home.php";
       }),

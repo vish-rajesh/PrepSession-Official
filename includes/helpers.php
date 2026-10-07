@@ -53,7 +53,7 @@ function require_post_csrf(): array
     $body = read_json_body();
     $token = $body['csrf'] ?? ($_SERVER['HTTP_X_CSRF_TOKEN'] ?? null);
     if (!csrf_check(is_string($token) ? $token : null)) {
-        json_error('Your session expired. Please refresh the page.', 419);
+        json_error('This page was open for a long time. Refresh it, then try again.', 419);
     }
     return $body;
 }
@@ -97,7 +97,7 @@ function app_url(string $path = ''): string
     return rtrim($base, '/') . '/' . ltrim($path, '/');
 }
 
-/** "3 min ago", "yesterday", "Mar 4" — for UTC datetime strings. */
+/** "3 min ago", "yesterday", "Mar 4", for UTC datetime strings. */
 function time_ago(?string $utc): string
 {
     if (!$utc) {
@@ -139,7 +139,7 @@ function study_methods(): array
         'flashcards' => ['Flashcards', "Recall, flip, rate. Each card comes back right before you'd forget it.", 'albums-outline'],
         'quiz'       => ['Self-Quizzing', 'Answer, rate your confidence, then see. Mistakes come back until you get them.', 'help-circle-outline'],
         'mindmap'    => ['Mind Mapping', 'Map what you remember, then compare with the reference.', 'git-network-outline'],
-        'speednotes' => ['Speed Notes', 'Blurt everything you remember, then find the gaps.', 'flash-outline'],
+        'speednotes' => ['Speed Notes', 'Write down everything you remember, then find the gaps.', 'flash-outline'],
         'cloze'      => ['Fill in the Blanks', 'Complete key passages from memory.', 'create-outline'],
         'feynman'    => ['Feynman Technique', "Explain a concept simply, then answer your student's questions.", 'chatbubbles-outline'],
         'elaborate'  => ['Why & How', 'Explain why each fact is true or how two ideas connect, then check your reasoning.', 'bulb-outline'],

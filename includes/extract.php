@@ -34,7 +34,7 @@ function extract_uploads(array $files): array
 {
     $list = normalize_files_array($files);
     if (count($list) > UPLOAD_MAX_FILES) {
-        throw new AiException('Please upload at most ' . UPLOAD_MAX_FILES . ' files at a time.', 422);
+        throw new AiException('Upload up to ' . UPLOAD_MAX_FILES . ' files at a time.', 422);
     }
 
     $texts = [];
@@ -47,10 +47,10 @@ function extract_uploads(array $files): array
         $name = clean_text(basename((string) $f['name']), 120);
         if ($f['error'] === UPLOAD_ERR_NO_FILE) continue;
         if ($f['error'] === UPLOAD_ERR_INI_SIZE || $f['error'] === UPLOAD_ERR_FORM_SIZE) {
-            throw new AiException("\"$name\" is too large for this server's upload limit (upload_max_filesize in php.ini).", 413);
+            throw new AiException("\"$name\" is too big to upload. Try a smaller file, or split it into parts.", 413);
         }
         if ($f['error'] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'])) {
-            throw new AiException("\"$name\" failed to upload. Please try again.", 422);
+            throw new AiException("\"$name\" didn't upload. Try again.", 422);
         }
         if ($f['size'] > UPLOAD_MAX_FILE_BYTES) {
             throw new AiException("\"$name\" is larger than " . UPLOAD_MAX_MB . ' MB. Try splitting it or exporting fewer pages.', 413);
@@ -63,7 +63,7 @@ function extract_uploads(array $files): array
             $mime = isset(INLINE_MIME[$mime]) ? $mime : 'image/' . $ext;
             $inlineBytes += $f['size'];
             if ($inlineBytes > UPLOAD_MAX_INLINE) {
-                throw new AiException('PDFs and images together must be under ' . UPLOAD_MAX_MB . ' MB per generation.', 413);
+                throw new AiException('PDFs and images together need to be under ' . UPLOAD_MAX_MB . ' MB. Try fewer files, or make two decks.', 413);
             }
             $parts[] = ['text' => "Attached file: $name"];
             $parts[] = ['inline_data' => ['mime_type' => $mime, 'data' => base64_encode((string) file_get_contents($f['tmp_name']))]];
@@ -132,7 +132,7 @@ function extract_docx(string $path): string
     $xml = $zip->getFromName('word/document.xml');
     $zip->close();
     if ($xml === false) {
-        throw new AiException("That doesn't look like a valid .docx file.", 422);
+        throw new AiException("That file doesn't open as a Word document. Try saving it again as .docx.", 422);
     }
     return ooxml_to_text($xml, 'w:p', 'w:t', ['w:tab' => "\t", 'w:br' => "\n"]);
 }

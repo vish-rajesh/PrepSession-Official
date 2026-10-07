@@ -5,7 +5,7 @@
  *
  * Secrets live in config.local.php (git-ignored). It is a PHP file on purpose:
  * if a misconfigured web server ever serves it directly, PHP executes it and
- * nothing is printed — unlike a .env file, which would be sent as plain text.
+ * nothing is printed, unlike a .env file, which would be sent as plain text.
  * Real environment variables override anything in that file.
  */
 

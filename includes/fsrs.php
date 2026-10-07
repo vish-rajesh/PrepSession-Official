@@ -1,6 +1,6 @@
 <?php
 /**
- * FSRS-6 spaced-repetition scheduler — a line-by-line port of the official
+ * FSRS-6 spaced-repetition scheduler: a line-by-line port of the official
  * reference implementation, py-fsrs (MIT License, © 2022 Open Spaced Repetition,
  * https://github.com/open-spaced-repetition/py-fsrs).
  *
@@ -8,7 +8,7 @@
  * FSRS-6 predicts whether you'll remember a card more accurately than SM-2 in
  * 99.6% of collections, so it can space reviews further apart for the same
  * retention. It models each card with:
- *   D  difficulty    1–10, how hard this card is for you
+ *   D  difficulty    1 to 10, how hard this card is for you
  *   S  stability     days until recall probability falls to 90%
  *   R  retrievability probability you can recall it right now
  *
@@ -189,7 +189,7 @@ final class Fsrs
         ];
     }
 
-    /** Next interval (seconds, unfuzzed) for each rating — for labelling the buttons. */
+    /** Next interval (seconds, unfuzzed) for each rating, for labelling the buttons. */
     public function preview(array $card, int $now): array
     {
         $fuzz = $this->fuzz;

@@ -1,8 +1,8 @@
 <?php
 /**
  * Auth API (POST, JSON). Actions:
- *   register | login | logout | forgot | reset            — public
- *   profile | password | delete | resend_verification     — logged in
+ *   register | login | logout | forgot | reset            (public)
+ *   profile | password | delete | resend_verification     (logged in)
  */
 require_once __DIR__ . '/../includes/config.php';
 
@@ -44,7 +44,7 @@ switch ($action) {
     case 'forgot':
         $email = (string) ($body['email'] ?? '');
         if (!filter_var(trim($email), FILTER_VALIDATE_EMAIL)) {
-            json_error('Please enter a valid email address.', 422);
+            json_error('Enter a full email address, like name@example.com.', 422);
         }
         $devLink = request_password_reset($email);
         json_response([

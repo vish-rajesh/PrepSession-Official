@@ -2,14 +2,14 @@
  * Landing pages (home, about, study, guestbook): the motion layer, drawn over
  * the photo backgrounds.
  *
- *   Hero waves     — Vanta WAVES (three.js r134), self-hosted and loaded after
+ *   Hero waves     : Vanta WAVES (three.js r134), self-hosted and loaded after
  *                    the page is idle; paused off screen and in hidden tabs,
  *                    30 fps unless you're moving the mouse. Without WebGL or
  *                    with reduced motion a still gradient stands in.
- *   Idea network   — the "connecting points" background on the other photo
+ *   Idea network   : the "connecting points" background on the other photo
  *                    sections: a calm, fixed mesh on a 2D canvas; the cursor
  *                    parts it and lights nearby threads brass.
- *   anime.js       — boot line, headline letters, desktop icons, scroll
+ *   anime.js       : boot line, headline letters, desktop icons, scroll
  *                    reveals and the guestbook hit counter.
  * Everything respects prefers-reduced-motion (and the Accessibility tool).
  */

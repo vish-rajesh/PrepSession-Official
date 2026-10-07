@@ -1,5 +1,5 @@
 /**
- * create.php — new deck from AI, scratch, or import.
+ * create.php: new deck from AI, scratch, or import.
  *
  * AI flow: files + notes → api/ai.php (generate) → editable review stage →
  * api/decks.php (create). Generated drafts are cached in localStorage until
@@ -57,15 +57,15 @@
         break;
       }
       if (f.size > MAX_BYTES) {
-        toast(`"${f.name}" is over ${MAX_MB} MB.`, "error");
+        toast(`"${f.name}" is over ${MAX_MB} MB. Try a smaller file, or split it into parts.`, "error");
         continue;
       }
       if (files.reduce((n, x) => n + x.size, 0) + f.size > MAX_BYTES) {
-        toast(`Files together must be under ${MAX_MB} MB. Upload "${f.name}" in a separate deck.`, "error");
+        toast(`Your files add up to more than ${MAX_MB} MB. Put "${f.name}" in a separate deck.`, "error");
         continue;
       }
       if (/\.(ppt|doc|key|pages)$/i.test(f.name)) {
-        toast(`"${f.name}": please save it as .pptx/.docx or PDF first.`, "error");
+        toast(`"${f.name}" uses an older format. Save it as .pptx, .docx or PDF, then add it again.`, "error");
         continue;
       }
       if (!files.some((x) => x.name === f.name && x.size === f.size)) files.push(f);
@@ -218,7 +218,7 @@
   function setUploadProgress(p) {
     const bar = $("#genUploadBar span");
     if (bar) bar.style.width = Math.round(p * 100) + "%";
-    if (p >= 1) $("#genSub").textContent = "Files uploaded. The AI is working — this usually takes 15–60 seconds.";
+    if (p >= 1) $("#genSub").textContent = "Files uploaded. The AI is building your deck. This usually takes 15 to 60 seconds.";
   }
 
   function hideOverlay() {
@@ -579,7 +579,7 @@
   function countImport(text) {
     return text.split(/\r?\n/).filter((l) => {
       l = l.trim();
-      return l && (l.includes("\t") || /^.+?\s+[-–—]\s+.+$/.test(l) || /^[^:]{1,120}:\s+.+$/.test(l) || /^[^,]+,.+$/.test(l));
+      return l && (l.includes("\t") || /^.+?\s+[-\u2013\u2014]\s+.+$/.test(l) || /^[^:]{1,120}:\s+.+$/.test(l) || /^[^,]+,.+$/.test(l));
     }).length - (/^type,front,back/i.test(text.trim()) ? 1 : 0);
   }
 

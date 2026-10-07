@@ -71,7 +71,7 @@ $px = fn(string $name, string $alt = '', string $cls = '') => '<img class="px ' 
           <div class="win-body">
             <?= $px('mic', '', 'how-icon') ?>
             <h3>Say what you know</h3>
-            <p>Blurt everything you remember, or explain it out loud Feynman-style and talk with an AI student who asks you questions back. AI compares it with your notes and turns the gaps into new cards.</p>
+            <p>Write down everything you remember, or explain it out loud Feynman-style and talk with an AI student who asks you questions back. AI compares it with your notes and turns the gaps into new cards.</p>
           </div>
         </article>
         <article class="win how-step" data-reveal>
