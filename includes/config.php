@@ -54,6 +54,7 @@ $__defaults = [
     'SMTP_USER'         => '',
     'SMTP_PASS'         => '',
     'SMTP_SECURE'       => '',                 // tls (STARTTLS, port 587) | ssl (port 465); blank = by port
+    'AI_TRIAL_DECKS'    => 2,                // AI decks a new account can make before confirming its email
     'AI_UNVERIFIED_LIMIT' => 0,                // AI requests per day before an account verifies its email (0 = none)
     'ADMIN_EMAILS'      => '',                 // comma-separated: these accounts can approve or remove guestbook reviews
     'GUESTBOOK_DAILY_AI' => 300,               // site-wide cap on AI review checks per day (guests included)
@@ -202,6 +203,8 @@ require_once __DIR__ . '/auth.php';
 require_once __DIR__ . '/srs.php';
 require_once __DIR__ . '/decks.php';
 require_once __DIR__ . '/exams.php';
+require_once __DIR__ . '/social.php';
+require_once __DIR__ . '/rooms.php';
 
 // Restore a "remember me" login when the PHP session has expired.
 if (empty($_SESSION['user_id'])) {

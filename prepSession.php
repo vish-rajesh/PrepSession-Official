@@ -7,6 +7,7 @@
  *   prepSession.php?minutes=25      …with a duration preselected
  *   prepSession.php?review=1[&deck=ID]  straight into spaced review of due cards
  *   prepSession.php?exam=ID         today's session from an exam plan (type + decks preselected)
+ *   prepSession.php?shared=TOKEN    a guest studies a shared deck straight away (nothing saved)
  *
  * Guests can run a quick session (nothing is saved server-side; whatever they
  * create is kept as a local draft they can save after signing up).
@@ -21,6 +22,13 @@ $userId = $user ? (int) $user['id'] : 0;
 $review = !empty($_GET['review']);
 if ($review && !$user) {
     redirect('home.php?auth=login&next=' . rawurlencode('prepSession.php?review=1'));
+}
+
+// A shared deck: guests can try it right away (nothing is saved); logged-in people add it first.
+$shared = null;
+if (!empty($_GET['shared'])) {
+    if ($user) redirect('shared.php?t=' . rawurlencode((string) $_GET['shared']));
+    $shared = shared_deck_for_study((string) $_GET['shared']);
 }
 
 $deckId = (int) ($_GET['deck'] ?? 0);
@@ -58,8 +66,9 @@ if ($user) {
 
 $ctx = [
     'loggedIn'     => (bool) $user,
-    'decks'        => $user ? deck_summaries($userId) : [],
+    'decks'        => $user ? deck_summaries($userId) : ($shared ? [$shared[1]] : []),
     'deck'         => $deck,
+    'shared'       => $shared ? $shared[0] : null,
     'review'       => $review,
     'minutes'      => isset($_GET['minutes']) ? max(5, min(240, (int) $_GET['minutes'])) : null,
     'prefs'        => $user ? public_settings(get_user_settings($userId)) : [

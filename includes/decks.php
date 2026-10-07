@@ -425,6 +425,7 @@ function card_find(int $userId, int $cardId): ?array
 /** Copy a deck (content only, fresh review history) into a user's library. */
 function deck_copy(array $deck, int $toUserId, string $source, ?string $title = null): int
 {
+    $copiedFrom = $source === 'shared' ? (int) $deck['id'] : null;
     $full = db()->prepare('SELECT kind, front, back, extra, choices_json FROM cards WHERE deck_id = ? ORDER BY position, id');
     $full->execute([$deck['id']]);
     $flash = $quiz = [];
@@ -432,7 +433,7 @@ function deck_copy(array $deck, int $toUserId, string $source, ?string $title = 
         $item = ['front' => $c['front'], 'back' => $c['back'], 'extra' => $c['extra'], 'choices' => json_decode($c['choices_json'], true) ?: []];
         if ($c['kind'] === 'quiz') $quiz[] = $item; else $flash[] = $item;
     }
-    return deck_create($toUserId, [
+    $id = deck_create($toUserId, [
         'title'       => $title ?? $deck['title'],
         'subject'     => $deck['subject'],
         'description' => $deck['description'],
@@ -445,6 +446,51 @@ function deck_copy(array $deck, int $toUserId, string $source, ?string $title = 
         'quiz'        => $quiz,
         'source'      => $source,
     ]);
+    if ($copiedFrom) {
+        db()->prepare('UPDATE decks SET copied_from = ? WHERE id = ?')->execute([$copiedFrom, $id]);
+    }
+    return $id;
+}
+
+/** Id the study page uses for a shared deck a guest is trying (it isn't in anyone's library). */
+const SHARED_STUDY_ID = -1;
+
+/**
+ * A shared deck, ready for a guest to study without an account: everything the
+ * session needs, every card new (the owner's review progress stays private),
+ * and nothing saved on the server. Returns [deck, summary] or null.
+ */
+function shared_deck_for_study(string $token): ?array
+{
+    if (!preg_match('/^[a-f0-9]{24}$/', $token)) return null;
+    $stmt = db()->prepare('SELECT * FROM decks WHERE share_token = ?');
+    $stmt->execute([$token]);
+    $d = $stmt->fetch();
+    if (!$d) return null;
+    $rows = db()->prepare('SELECT * FROM cards WHERE deck_id = ? ORDER BY position, id');
+    $rows->execute([$d['id']]);
+    $flash = $quiz = [];
+    foreach ($rows->fetchAll() as $c) {
+        $c = array_merge($c, ['id' => 0, 'state' => 0, 'step' => null, 'stability' => null, 'difficulty' => null, 'due_at' => null,
+                              'interval_days' => 0, 'reps' => 0, 'lapses' => 0, 'last_reviewed_at' => null]);
+        if ($c['kind'] === 'quiz') $quiz[] = card_public($c); else $flash[] = card_public($c);
+    }
+    $deck = ['id' => SHARED_STUDY_ID, 'shared' => true, 'share_token' => null] + deck_public($d) + ['cards' => $flash, 'quiz' => $quiz];
+    $summary = [
+        'id' => SHARED_STUDY_ID, 'title' => $d['title'], 'subject' => $d['subject'], 'color' => $d['color'],
+        'flash_count' => count($flash), 'quiz_count' => count($quiz), 'due_count' => 0, 'new_count' => count($flash), 'mastered_count' => 0, 'mastery' => 0,
+        'has_mindmap' => $d['mindmap_json'] !== '' ? 1 : 0, 'cloze_count' => count($deck['cloze']), 'has_notes' => $d['notes'] !== '' ? 1 : 0,
+        'profile' => $deck['profile'], 'shared' => true,
+    ];
+    return [$deck, $summary];
+}
+
+/** How many people copied this deck into their library from its share link. */
+function deck_copy_count(int $deckId): int
+{
+    $stmt = db()->prepare('SELECT COUNT(*) FROM decks WHERE copied_from = ?');
+    $stmt->execute([$deckId]);
+    return (int) $stmt->fetchColumn();
 }
 
 // ---- Stats ----------------------------------------------------------------

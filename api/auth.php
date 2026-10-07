@@ -26,7 +26,9 @@ switch ($action) {
             (string) ($body['password'] ?? '')
         );
         if (!$result['ok']) json_error($result['error'], 422);
-        $respondWithUser(['redirect' => safe_next($body['next'] ?? null), 'verify_sent' => true]);
+        // Came through a friend's invite or a shared deck: credit them, and land on what they shared.
+        $landing = referral_apply((int) $result['user_id']);
+        $respondWithUser(['redirect' => $landing ?? safe_next($body['next'] ?? null), 'verify_sent' => true, 'landing' => $landing !== null]);
 
     case 'login':
         $result = login_user(

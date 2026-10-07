@@ -568,7 +568,9 @@
           CTX.decks.length > 1 ? el("label", { class: "switch small", title: "Mix related decks" }, mixToggle, el("span", { class: "track" }), "Mix decks", whyBtn("mix", "")) : null,
           CTX.loggedIn ? el("a", { class: "ui-btn sm ghost", href: "create.php?then=study" }, icon("add"), "New deck") : null)),
       CTX.loggedIn ? null : el("div", { class: "callout mt-2", style: { marginBottom: "12px" } }, icon("person-circle-outline"),
-        el("div", { class: "grow" }, el("strong", null, "Studying as a guest."), " Log in to use saved decks, AI generation and spaced repetition."),
+        el("div", { class: "grow" }, el("strong", null, "Studying as a guest."), CTX.shared
+          ? ` Try "${CTX.shared.title}" now. Sign up free to keep it in your library with your progress.`
+          : " Log in to use saved decks, AI generation and spaced repetition."),
         el("button", { type: "button", class: "ui-btn sm primary", onclick: () => window.openAuthModal(false) }, "Log in")),
       mixHint, deckGrid));
 
@@ -766,7 +768,8 @@
     btn.classList.add("is-loading");
     let decks = [];
     try {
-      decks = await Promise.all(setup.deckIds.map((id) => api.get(`api/decks.php?action=get&id=${id}`).then((r) => r.deck)));
+      decks = await Promise.all(setup.deckIds.map((id) => (CTX.shared && id === CTX.shared.id ? Promise.resolve(CTX.shared)
+        : api.get(`api/decks.php?action=get&id=${id}`).then((r) => r.deck))));
     } catch (err) {
       toast(err.message, "error");
       btn.classList.remove("is-loading");
@@ -874,13 +877,16 @@
       PS.fill(ui.soundBtn, soundImg());
       toast(PS.soundOn() ? "Sound cues on." : "Sound cues off.");
     } }, soundImg());
+    ui.tutorBtn = el("button", { type: "button", class: "ui-btn sm tutor-toggle", "aria-pressed": "false", "aria-controls": "tutorPanel",
+      title: "Ask the tutor about this material (A)", onclick: () => toggleTutor() }, icon("chatbubbles-outline"), el("span", { class: "tutor-toggle-label" }, "Tutor"));
+    ui.tutorPanel = el("aside", { class: "tutor-panel", id: "tutorPanel", "aria-label": "Tutor", hidden: true });
     ui.parkBtn = el("button", { type: "button", class: "ui-btn icon ghost park-btn", "aria-label": "Park a thought (T)", title: "Park a distracting thought for later (T)", onclick: parkThought }, icon("file-tray-outline"), el("span", { class: "park-count", hidden: true }));
 
     const topbar = el("div", { class: "run-top" },
       el("div", { class: "run-top-inner" },
         el("div", { class: "run-deck" }, el("span", { class: `deck-dot c-${deck.color || "sage"}` }), el("span", { class: "truncate" }, deck.title)),
         el("div", { class: "run-progress" }, ui.segments),
-        el("div", { class: "run-controls" }, ui.totalClock, ui.soundBtn, ui.parkBtn, ui.pauseBtn, ui.focusBtn,
+        el("div", { class: "run-controls" }, ui.tutorBtn, ui.totalClock, ui.soundBtn, ui.parkBtn, ui.pauseBtn, ui.focusBtn,
           el("button", { type: "button", class: "ui-btn icon ghost", "aria-label": "Keyboard shortcuts (?)", title: "Shortcuts (?)", onclick: showHelp }, icon("help-circle-outline")),
           endBtn)));
 
@@ -909,6 +915,15 @@
       el("div", { class: "task-copy" }, el("div", { class: "row", style: { gap: "10px" } }, ui.taskEyebrow, ui.taskWhy), ui.taskTitle, ui.taskDesc),
       el("div", { class: "task-timer" }, ui.ring, el("div", { class: "row", style: { justifyContent: "center", gap: "4px" } }, ui.plusBtn, ui.nextBtn)));
 
+    // "Have a question?" bar next to the task: type or tap a prompt and the tutor opens with it.
+    ui.askInput = el("input", { class: "ask-input", type: "text", maxlength: "500", "aria-label": "Ask the tutor a question about this task",
+      placeholder: "Have a question? Ask the tutor…" });
+    ui.askInput.addEventListener("keydown", (e) => e.stopPropagation()); // typing here must not trigger session shortcuts
+    ui.askChips = el("div", { class: "ask-chips" });
+    ui.askBar = el("form", { class: "ask-bar", hidden: true, onsubmit: (e) => { e.preventDefault(); askTutor(ui.askInput.value.trim()); ui.askInput.value = ""; } },
+      el("span", { class: "ask-icon", "aria-hidden": "true" }, icon("chatbubbles-outline")), ui.askInput, ui.askChips,
+      el("button", { type: "submit", class: "ui-btn sm primary ask-send" }, "Ask"));
+
     ui.workspace = el("section", { class: "workspace" });
     ui.upNext = el("ol", { class: "upnext-list" });
     ui.liveStats = el("div", { class: "live-stats" });
@@ -921,7 +936,78 @@
       el("div", { class: "paused-card" }, icon("pause-circle"), el("h2", null, "Paused"), el("p", { class: "soft" }, "Take your time. The clock is stopped."),
         el("button", { type: "button", class: "ui-btn primary lg", onclick: togglePause }, icon("play"), "Resume")));
 
-    PS.add(app, topbar, el("div", { class: "container run-grid" }, el("div", { class: "run-main" }, ui.header, ui.timeUp, ui.workspace), side), ui.pausedVeil);
+    PS.add(app, topbar, el("div", { class: "container run-grid" }, el("div", { class: "run-main" }, ui.header, ui.askBar, ui.timeUp, ui.workspace), side), ui.tutorPanel, ui.pausedVeil);
+    ui.topbar = topbar;
+    if (store.get("ps_tutor_open", false) && window.matchMedia("(min-width: 1100px)").matches) toggleTutor(true);
+  }
+
+  // ===========================================================================
+  // Tutor: a side panel next to the task, grounded in this session's material
+  // ===========================================================================
+  let tutorApi = null;
+  function placeTutor() {
+    if (!ui.tutorPanel || ui.tutorPanel.hidden || !ui.topbar) return;
+    ui.tutorPanel.style.top = Math.max(0, ui.topbar.getBoundingClientRect().bottom) + "px";
+  }
+  window.addEventListener("resize", placeTutor, { passive: true });
+  window.addEventListener("scroll", placeTutor, { passive: true });
+
+  function toggleTutor(force) {
+    if (!ui.tutorPanel) return;
+    const open = typeof force === "boolean" ? force : ui.tutorPanel.hidden;
+    ui.tutorPanel.hidden = !open;
+    document.body.classList.toggle("tutor-open", open);
+    ui.tutorBtn.setAttribute("aria-pressed", String(open));
+    store.set("ps_tutor_open", open);
+    if (!open) { if (PS.voice) PS.voice.stop(); return; }
+    buildTutor();
+    placeTutor();
+    if (tutorApi && tutorApi.shown) tutorApi.shown();
+  }
+
+  /** Open the tutor and, if there's a question, send it. */
+  function askTutor(text) {
+    toggleTutor(true);
+    if (text && tutorApi && tutorApi.ask) tutorApi.ask(text);
+  }
+
+  // Tasks where a tutor would do the work for you (recall from memory, tests, teaching) don't offer the bar.
+  const NO_ASK = new Set(["break", "exit", "warmup", "pretest", "mockExam", "blurtRecall", "mindRecall", "mindFree", "feynman", "sketch"]);
+  function drawAskBar(t) {
+    if (!ui.askBar) return;
+    ui.askBar.hidden = NO_ASK.has(t.kind);
+    if (ui.askBar.hidden) return;
+    const onCards = ["flashReview", "quizRun", "clozeRun"].includes(t.kind);
+    const making = ["flashCreate", "quizCreate", "clozeCreate"].includes(t.kind);
+    const prompts = onCards
+      ? [["Explain this card", "I don't get the card I'm on. Can you help me understand it?"], ["Give me an example", "Can you give me a concrete example of this?"]]
+      : making
+        ? [["What's most important?", "Which ideas in this material matter most for my exam?"], ["Explain a tricky part", "What's the trickiest idea in this material? Explain it simply."]]
+        : [["Explain it simply", "Explain the main idea of this topic in simple words."], ["Quiz me", "Ask me a question to check I really understand this topic."]];
+    PS.fill(ui.askChips, prompts.map(([label, text]) => el("button", { type: "button", class: "chip", onclick: () => askTutor(text) }, label)));
+  }
+
+  function buildTutor() {
+    if (ui.tutorPanel.firstChild) return;
+    const body = el("div", { class: "tutor-panel-body" });
+    PS.add(ui.tutorPanel,
+      el("div", { class: "tutor-panel-head" },
+        el("div", { class: "grow" }, el("strong", null, icon("chatbubbles-outline"), " Tutor"),
+          el("span", { class: "tiny muted" }, "Ask anything about this material. It knows your notes and the card you're on.")),
+        el("button", { type: "button", class: "ui-btn icon ghost sm", "aria-label": "Close the tutor", title: "Close (A)", onclick: () => toggleTutor(false) }, icon("close-outline"))),
+      body);
+    if (!aiOn() || !window.PSTutor) {
+      PS.add(body, el("div", { class: "empty compact" }, icon("chatbubbles-outline"),
+        el("h3", null, CTX.loggedIn ? "Confirm your email to use the tutor" : "Log in to use the tutor"),
+        el("p", null, "The tutor answers questions about your notes while you study: explaining a card, giving an example, or quizzing you."),
+        CTX.loggedIn ? null : el("button", { type: "button", class: "ui-btn primary", onclick: () => window.openAuthModal(false) }, "Log in")));
+      return;
+    }
+    tutorApi = window.PSTutor.tool({
+      context: () => ({ card: R.focus, title: R.deck && R.deck.title }),
+      ai: (payload) => api.post("api/ai.php", { action: "tutor", deck_id: R.deck.primaryId || R.deck.id, deck_ids: R.deckIds, ...payload }),
+      addCard: (card) => addCards("flash", [card]),
+    }).build(body);
   }
 
   function runTask(i, resuming = false) {
@@ -947,6 +1033,8 @@
     ui.taskEyebrow.textContent = t.kind === "break" ? "Break" : R.mode === "review" ? "Spaced review" : `Task ${n} of ${focusTasks.length} · ${phase}${meta.label}`;
     PS.fill(ui.taskWhy, whyBtn(whyKey(t), "Why this works"));
     ui.taskTitle.textContent = t.title;
+    drawAskBar(t);
+    window.PSRoomActivity = () => (R && !R.finished ? "session:" + (t.kind === "break" ? "on a break" : meta.label) : "browsing");
     ui.taskDesc.textContent = t.desc || "";
     ui.ring.hidden = !t.sec;
     ui.plusBtn.hidden = !t.sec || t.kind === "break";
@@ -967,7 +1055,6 @@
     if (factory) {
       R.focus = null;
       R.workspace = factory(workspaceCtx(t)) || {};
-      registerTutor();
       if (R.workspace.el) ui.workspace.appendChild(R.workspace.el);
     } else {
       R.workspace = {};
@@ -997,18 +1084,6 @@
       // What the student is looking at, for the Tutor (answers stay hidden until revealed).
       setFocus: (f) => { R.focus = f || null; },
     };
-  }
-
-  /** The Tutor tab in the dock: a study-material-grounded chat (AI on, logged in). */
-  let tutorRegistered = false;
-  function registerTutor() {
-    if (tutorRegistered || !aiOn() || !window.PSDock || !window.PSTutor) return;
-    tutorRegistered = true;
-    window.PSDock.addTool(window.PSTutor.tool({
-      context: () => ({ card: R.focus, title: R.deck && R.deck.title }),
-      ai: (payload) => api.post("api/ai.php", { action: "tutor", deck_id: R.deck.primaryId || R.deck.id, deck_ids: R.deckIds, ...payload }),
-      addCard: (card) => addCards("flash", [card]),
-    }));
   }
 
   // ---- data operations used by workspaces ----
@@ -1268,7 +1343,7 @@
       ["Space", "Flip card / reveal"], ["1 to 4", "Rate a card (Again · Hard · Good · Easy) or pick an answer"],
       ["1 to 3", "After answering a quiz: how sure were you (Guess · Unsure · Sure)"],
       ["1 to 4", "Tell Them Apart: sort into a column · Spot the Error (cards): True / False"], ["← →", "Mock exam: previous / next question"],
-      ["Enter", "Submit / continue"], ["N", "Next task"], ["P", "Pause / resume"], ["F", "Focus mode"], ["T", "Park a distracting thought for later"], ["E", "Explain this card (AI)"], ["?", "This help"],
+      ["Enter", "Submit / continue"], ["N", "Next task"], ["P", "Pause / resume"], ["F", "Focus mode"], ["T", "Park a distracting thought for later"], ["E", "Explain this card (AI)"], ["A", "Open or close the tutor"], ["?", "This help"],
     ];
     modal({ title: "Keyboard shortcuts", size: "sm", body: el("table", { class: "keys" }, rows.map(([k, d]) => el("tr", null, el("td", null, el("span", { class: "kbd" }, k)), el("td", null, d)))), actions: [{ label: "Got it", variant: "primary" }] });
   }
@@ -1283,6 +1358,7 @@
     else if (k === "n") { e.preventDefault(); nextTask(); }
     else if (k === "f") { e.preventDefault(); toggleFocus(); }
     else if (k === "t") { e.preventDefault(); parkThought(); }
+    else if (k === "a") { e.preventDefault(); toggleTutor(); }
     else if (e.key === "?") { e.preventDefault(); showHelp(); }
     else if (e.key === "Escape" && document.body.classList.contains("focus-mode")) toggleFocus();
   }
@@ -1411,7 +1487,8 @@
     }
     store.set("ps_last_local_session", { ...payload, deckTitle: R.deck.title, goal: R.goal, summary: R.deck.summary, finishedAt: Date.now() });
     const d = R.deck;
-    if (!CTX.loggedIn && (d.cards.length || d.quiz.length || d.cloze.length || hasMap(d))) {
+    // A guest's own material is kept as a draft to save after signing up (a shared deck is added to their library then anyway).
+    if (!CTX.loggedIn && !d.shared && (d.cards.length || d.quiz.length || d.cloze.length || hasMap(d))) {
       store.set("ps_ai_draft_0", { savedAt: Date.now(), preview: { title: d.title === "Quick session" ? "My study session" : d.title, subject: d.subject, color: "sage", summary: d.summary, notes: d.notes, cards: d.cards, quiz: d.quiz, cloze: d.cloze, mindmap: d.mindmap, source: "manual" } });
     }
     location.href = "studyRecap.php?local=1";

@@ -209,9 +209,14 @@ function verify_email_token(string $token): array
     if (strtotime($row['expires_at'] . ' UTC') < time()) return ['ok' => false, 'error' => 'This link has expired. Log in and send yourself a new one.'];
     if (strtolower($row['email']) !== strtolower($row['current_email'])) return ['ok' => false, 'error' => 'This link was for a different email address. Send a new one from your account.'];
     $pdo = db();
+    // First confirmation ever (not a changed email): reward whoever invited them.
+    $before = $pdo->prepare('SELECT COUNT(*) FROM email_verifications WHERE user_id = ? AND used_at IS NOT NULL');
+    $before->execute([$row['user_id']]);
+    $first = (int) $before->fetchColumn() === 0;
     $pdo->prepare('UPDATE users SET email_verified_at = ? WHERE id = ?')->execute([now_utc(), $row['user_id']]);
     $pdo->prepare('UPDATE email_verifications SET used_at = ? WHERE id = ?')->execute([now_utc(), $row['id']]);
     unset($_SESSION['dev_verify_link']);
+    if ($first) referral_reward((int) $row['user_id']);
     return ['ok' => true, 'user_id' => (int) $row['user_id']];
 }
 
@@ -477,5 +482,6 @@ function public_settings(array $s): array
         'desired_retention' => (float) ($s['desired_retention'] ?? 0.9),
         'focus_block_min'   => (int) ($s['focus_block_min'] ?? 25),
         'confidence_check'  => (bool) ($s['confidence_check'] ?? 1),
+        'show_presence'     => (bool) ($s['show_presence'] ?? 1),
     ];
 }

@@ -87,7 +87,12 @@
           el("div", { class: "dock-row between" },
             el("div", { class: "dock-row" }, PS.dictateButton(input), el("label", { class: "switch small" }, speakBox, el("span", { class: "track" }), "Speak replies")),
             send));
-        return { shown: () => setTimeout(() => input.focus({ preventScroll: true }), 30), destroy: () => PS.voice.stop() };
+        return {
+          shown: () => setTimeout(() => input.focus({ preventScroll: true }), 30),
+          destroy: () => PS.voice.stop(),
+          /** Send a question from outside the window (the "Have a question?" bar next to the task). */
+          ask: (text) => { input.value = text; ask(); },
+        };
       },
     };
   }

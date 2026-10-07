@@ -8,7 +8,7 @@ $userId = (int) $user['id'];
 $prefs  = public_settings(get_user_settings($userId));
 $aiOn   = ai_configured();
 $aiUsed = ai_usage_today($userId);
-$aiLimit = (int) config('AI_DAILY_LIMIT');
+$aiLimit = ai_daily_limit((int) $user['id']);
 $methods = study_methods();
 
 $page_title = 'Account · PrepSession';
@@ -105,6 +105,7 @@ require __DIR__ . '/includes/header.php';
             <label class="switch"><input type="checkbox" name="interleave" <?= $prefs['interleave'] ? 'checked' : '' ?> /><span class="track"></span> Alternate methods</label>
             <label class="switch"><input type="checkbox" name="sound" <?= $prefs['sound'] ? 'checked' : '' ?> /><span class="track"></span> Sound cues between tasks</label>
             <label class="switch" title="Rate Guess / Unsure / Sure before seeing if you're right"><input type="checkbox" name="confidence_check" <?= $prefs['confidence_check'] ? 'checked' : '' ?> /><span class="track"></span> Confidence check in quizzes</label>
+            <label class="switch" title="Friends see when you're online and which study room you're in, so they can join you"><input type="checkbox" name="show_presence" <?= $prefs['show_presence'] ? 'checked' : '' ?> /><span class="track"></span> Let friends see when I'm online</label>
           </div>
         </form>
       </section>
@@ -186,7 +187,7 @@ require __DIR__ . '/includes/header.php';
         daily_goal_min: fd.get("daily_goal_min"), session_minutes: fd.get("session_minutes"),
         focus_block_min: rhythm[0], break_min: rhythm[1],
         new_cards_per_day: fd.get("new_cards_per_day"), theme: fd.get("theme"), methods: fd.getAll("methods"),
-        interleave: !!fd.get("interleave"), sound: !!fd.get("sound"), confidence_check: !!fd.get("confidence_check"),
+        interleave: !!fd.get("interleave"), sound: !!fd.get("sound"), confidence_check: !!fd.get("confidence_check"), show_presence: !!fd.get("show_presence"),
         desired_retention: Number(fd.get("desired_retention")) / 100,
       };
       state.textContent = "Saving…";

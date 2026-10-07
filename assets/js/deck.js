@@ -229,10 +229,12 @@
       input.value = CTX.shareUrl;
       linkBox.appendChild(el("div", { class: "row" }, el("div", { class: "grow" }, input),
         el("button", { type: "button", class: "ui-btn primary", onclick: async () => {
-          try { await navigator.clipboard.writeText(CTX.shareUrl); toast("Link copied.", "success"); }
-          catch (_) { input.select(); document.execCommand("copy"); toast("Link copied.", "success"); }
-        } }, icon("copy-outline"), "Copy")));
-      linkBox.appendChild(el("p", { class: "hint mt-2" }, "Anyone with the link can preview this deck and copy it into their own library. Your review progress stays private."));
+          try { await navigator.clipboard.writeText(CTX.shareUrl); toast("Link copied. Paste it in your class group chat.", "success"); }
+          catch (_) { input.select(); document.execCommand("copy"); toast("Link copied. Paste it in your class group chat.", "success"); }
+        } }, icon("copy-outline"), "Copy"),
+        navigator.share ? el("button", { type: "button", class: "ui-btn", onclick: () => navigator.share({ title: deck.title, text: `Study "${deck.title}" with me on PrepSession:`, url: CTX.shareUrl }).catch(() => {}) }, icon("share-social-outline"), "Share") : null));
+      linkBox.appendChild(el("p", { class: "hint mt-2" }, "Anyone with the link can study this deck right away, no account needed, and save their own copy. Your review progress stays private. People who sign up through your link count as your invites: you both get extra AI requests once they confirm their email."));
+      if (CTX.copies) linkBox.appendChild(el("p", { class: "small ok-text" }, icon("people-outline"), ` ${PS.plural(CTX.copies, "person has", "people have")} added this deck to their library.`));
     };
     toggle.addEventListener("change", async () => {
       try {

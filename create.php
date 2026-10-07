@@ -8,14 +8,16 @@ $user   = current_user();
 $guest  = $user === null;
 $userId = $user ? (int) $user['id'] : 0;
 $mode   = in_array($_GET['mode'] ?? '', ['ai', 'manual', 'import'], true) ? $_GET['mode'] : 'ai';
-$needsVerify = !$guest && ai_configured() && !ai_allowed_for($user);   // AI unlocks after email verification
+$needsVerify = !$guest && ai_configured() && !ai_can_generate($user);   // AI unlocks after email verification (after the free trial decks)
+$trialLeft   = !$guest && ai_configured() && !user_is_verified($user) ? ai_trial_left($userId) : null;
 $ctx = [
     'aiConfigured' => ai_configured(),
     'remaining'    => $guest ? 0 : ai_quota_remaining($userId),
     'guest'        => $guest,
-    'limit'        => (int) config('AI_DAILY_LIMIT'),
+    'limit'        => $guest ? (int) config('AI_DAILY_LIMIT') : ai_daily_limit($userId),
     'mode'         => $mode,
     'then'         => ($_GET['then'] ?? '') === 'study' ? 'study' : '',
+    'trialLeft'    => $trialLeft,
 ];
 $colors = DECK_COLORS;
 
@@ -62,9 +64,17 @@ require __DIR__ . '/includes/header.php';
       <div class="callout warn mt-4">
         <ion-icon name="mail-outline"></ion-icon>
         <div>
-          <strong>Confirm your email to generate with AI.</strong> We sent a link to <?= e($user['email']) ?>.
+          <strong>You've used your free AI decks.</strong> Confirm your email to keep making them: we sent a link to <?= e($user['email']) ?>.
           Can't find it? Check spam, or <button type="button" class="link-btn" data-resend-verify>send it again</button>.
           You can still start from scratch or import while you wait.
+        </div>
+      </div>
+      <?php elseif ($trialLeft): ?>
+      <div class="callout mt-4" id="trialNote">
+        <ion-icon name="gift-outline"></ion-icon>
+        <div>
+          <strong>Try it now: your first <?= plural($trialLeft, 'AI deck') ?> <?= $trialLeft === 1 ? 'is' : 'are' ?> on us.</strong>
+          Confirm your email (we sent a link to <?= e($user['email']) ?>) to unlock everything else, like AI feedback and the tutor in study sessions.
         </div>
       </div>
       <?php endif; ?>
@@ -140,7 +150,7 @@ require __DIR__ . '/includes/header.php';
           <button type="submit" class="ui-btn ai lg block" id="generateBtn" <?= ($ctx['aiConfigured'] && !$needsVerify) || $guest ? '' : 'disabled' ?>>
             <ion-icon name="sparkles"></ion-icon> Generate deck
           </button>
-          <p class="hint center" id="quotaHint"><?= $guest ? 'You need a free account to generate' : ($needsVerify ? 'Confirm your email to unlock AI generation' : ($ctx['aiConfigured'] ? $ctx['remaining'] . ' of ' . $ctx['limit'] . ' AI requests left today' : '')) ?></p>
+          <p class="hint center" id="quotaHint"><?= $guest ? 'You need a free account to generate' : ($needsVerify ? 'Confirm your email to unlock AI generation' : ($trialLeft ? plural($trialLeft, 'free AI deck') . ' left before you confirm your email' : ($ctx['aiConfigured'] ? $ctx['remaining'] . ' of ' . $ctx['limit'] . ' AI requests left today' : ''))) ?></p>
         </aside>
       </form>
     </section>

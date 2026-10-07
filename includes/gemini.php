@@ -34,9 +34,17 @@ function ai_usage_today(int $userId): int
     return (int) $stmt->fetchColumn();
 }
 
+/** Daily AI requests for this user: the site limit plus anything earned by inviting friends. */
+function ai_daily_limit(int $userId): int
+{
+    $stmt = db()->prepare('SELECT bonus_ai FROM users WHERE id = ?');
+    $stmt->execute([$userId]);
+    return (int) config('AI_DAILY_LIMIT') + (int) $stmt->fetchColumn();
+}
+
 function ai_quota_remaining(int $userId): int
 {
-    return max(0, (int) config('AI_DAILY_LIMIT') - ai_usage_today($userId));
+    return max(0, ai_daily_limit($userId) - ai_usage_today($userId));
 }
 
 /** Throw if AI can't be used right now (not configured / out of quota). */
@@ -44,12 +52,31 @@ function ai_quota_remaining(int $userId): int
 /** What learners see when the AI setup itself is broken (details are only shown in development). */
 const AI_DOWN_MESSAGE = "AI features aren't working right now. Everything else still works, so try AI again later.";
 
+/**
+ * Free AI decks left before the email is confirmed. A new account can turn its
+ * notes into a deck straight away (the moment that shows what PrepSession does);
+ * every other AI feature waits for the confirmed email, so throwaway sign-ups
+ * can't run up the bill. Only successful generations count.
+ */
+function ai_trial_left(int $userId): int
+{
+    $stmt = db()->prepare("SELECT COUNT(*) FROM ai_usage WHERE user_id = ? AND kind = 'generate' AND ok = 1");
+    $stmt->execute([$userId]);
+    return max(0, (int) config('AI_TRIAL_DECKS') - (int) $stmt->fetchColumn());
+}
+
+/** Can this account generate a deck with AI right now (confirmed, or still in its free trial)? */
+function ai_can_generate(?array $user): bool
+{
+    return ai_allowed_for($user) || ($user !== null && ai_configured() && ai_trial_left((int) $user['id']) > 0);
+}
+
 function ai_allowed_for(?array $user): bool
 {
     return $user !== null && ai_configured() && (user_is_verified($user) || (int) config('AI_UNVERIFIED_LIMIT') > 0);
 }
 
-function ai_assert_available(int $userId): void
+function ai_assert_available(int $userId, string $kind = ''): void
 {
     if (!ai_configured()) {
         throw new AiException(
@@ -59,15 +86,18 @@ function ai_assert_available(int $userId): void
             503
         );
     }
-    // No AI until the email is verified (or a small daily trial if AI_UNVERIFIED_LIMIT > 0),
-    // so throwaway sign-ups can't run up the bill.
+    // No AI until the email is verified (apart from the free trial decks, or a small daily
+    // allowance if AI_UNVERIFIED_LIMIT > 0), so throwaway sign-ups can't run up the bill.
     $verified = db()->prepare('SELECT email_verified_at FROM users WHERE id = ?');
     $verified->execute([$userId]);
-    if (!$verified->fetchColumn() && ai_usage_today($userId) >= (int) config('AI_UNVERIFIED_LIMIT')) {
-        throw new AiException('Confirm your email to unlock AI features. Open the link we emailed you, or send a new one from the banner at the top of the page.', 403);
+    if (!$verified->fetchColumn() && ai_usage_today($userId) >= (int) config('AI_UNVERIFIED_LIMIT')
+        && !($kind === 'generate' && ai_trial_left($userId) > 0)) {
+        throw new AiException($kind === 'generate'
+            ? "You've used your free AI decks. Confirm your email to keep making them: open the link we emailed you, or send a new one from the banner at the top of the page."
+            : 'Confirm your email to unlock AI features. Open the link we emailed you, or send a new one from the banner at the top of the page.', 403);
     }
     if (ai_quota_remaining($userId) <= 0) {
-        throw new AiException("You've used today's " . config('AI_DAILY_LIMIT') . ' AI requests. More unlock over the next 24 hours. Everything that works without AI is still yours to use.', 429);
+        throw new AiException("You've used today's " . ai_daily_limit($userId) . ' AI requests. More unlock over the next 24 hours. Everything that works without AI is still yours to use.', 429);
     }
 }
 
@@ -95,7 +125,7 @@ function gemini_json(int $userId, string $kind, string $system, array $parts, ar
     // $userId 0 = a site-level call (e.g. moderating a guest's review): no per-user
     // quota or usage log; callers rate-limit those by IP instead.
     if ($userId > 0) {
-        ai_assert_available($userId);
+        ai_assert_available($userId, $kind);
     } elseif (!ai_configured()) {
         throw new AiException("AI features aren't available right now. Try again later.", 503);
     }

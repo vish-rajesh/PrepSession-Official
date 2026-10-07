@@ -36,7 +36,7 @@ if (array_key_exists('desired_retention', $body)) {
     $vals[] = round(max(0.8, min(0.95, (float) $body['desired_retention'])), 2);
 }
 
-foreach (['interleave', 'sound', 'confidence_check'] as $flag) {
+foreach (['interleave', 'sound', 'confidence_check', 'show_presence'] as $flag) {
     if (array_key_exists($flag, $body)) {
         $sets[] = "$flag = ?";
         $vals[] = !empty($body[$flag]) ? 1 : 0;

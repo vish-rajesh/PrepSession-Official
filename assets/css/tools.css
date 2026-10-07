@@ -350,3 +350,21 @@ html[data-theme="dark"] .draw-bar, html[data-theme="dark"] .draw-colors, html[da
 .debrief-focus { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--surface-2); }
 .debrief-focus p { margin: 2px 0 0; }
 .debrief-n { flex-shrink: 0; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: var(--btn-bg); color: var(--btn-ink); font: 700 0.85rem/1 var(--font-ui); }
+
+/* ---------- Study room window (dock, while you're in a room) ---------- */
+.room-mini-timer { display: flex; align-items: baseline; gap: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.room-mini-clock { font-size: 1.6rem; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.room-mini-phase { font-size: 0.8rem; color: var(--ink-soft); }
+.room-on-break .room-mini-timer { background: var(--ok-tint); }
+.room-mini-quiz { display: flex; align-items: center; gap: 6px; padding: 7px 10px; border-radius: var(--r-sm); background: var(--warn-tint); color: var(--ink); font-size: 0.82rem; font-weight: 600; text-decoration: none; }
+.room-mini-quiz[hidden] { display: none; }
+.room-mini-people { display: flex; flex-wrap: wrap; gap: 6px; }
+.room-person { display: inline-flex; align-items: center; gap: 5px; font-size: 0.8rem; padding: 2px 8px 2px 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); }
+.room-person.away { opacity: 0.55; }
+.avatar.sm { width: 22px; height: 22px; font-size: 0.7rem; }
+.room-chat-log { display: flex; flex-direction: column; gap: 4px; overflow: auto; font-size: 0.86rem; line-height: 1.4; }
+.room-chat-log.mini { max-height: 150px; min-height: 60px; padding: 6px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface-2); }
+.room-msg { overflow-wrap: anywhere; }
+.room-msg.mine strong { color: var(--brand-strong); }
+.room-msg.system { color: var(--ink-muted); font-size: 0.8rem; font-style: italic; }
+.room-msg.system strong { font-weight: 600; }

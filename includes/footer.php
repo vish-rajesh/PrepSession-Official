@@ -40,6 +40,9 @@ $asset_v      = $asset_v ?? '1';
     <script src="auth.js?v=<?= e($asset_v) ?>"></script>
     <?php endif; ?>
     <script src="assets/js/dock.js?v=<?= e($asset_v) ?>"></script>
+    <?php if (!$bare && current_user()): ?>
+    <script src="assets/js/social.js?v=<?= e($asset_v) ?>"></script>
+    <?php endif; ?>
     <?php foreach ($page_scripts as $script): ?>
     <script src="<?= e($script) ?>?v=<?= e($asset_v) ?>"></script>
     <?php endforeach; ?>

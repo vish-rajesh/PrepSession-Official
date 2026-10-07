@@ -29,6 +29,13 @@ $user       = current_user();
 $userSettings = $user ? public_settings(get_user_settings((int) $user['id'])) : null;
 $theme      = $userSettings['theme'] ?? 'light';
 $initial    = $user ? mb_strtoupper(mb_substr($user['username'], 0, 1)) : '';
+// Friends: new requests and room invites for the nav badge, and the room you're in (its window follows you).
+$social = null;
+if ($user && !$bare) {
+    touch_presence((int) $user['id']);
+    $social = social_pulse((int) $user['id']) + ['room' => room_active_for((int) $user['id'])];
+}
+$social_badge = $social ? $social['requests'] + count($social['invites']) : 0;
 // Cache-busting version: changes whenever any stylesheet or script changes, so a
 // browser can never keep an old theme (versioned assets are cached as immutable).
 $asset_v    = (static function (): string {
@@ -95,6 +102,7 @@ $asset_v    = (static function (): string {
         dev: <?= is_dev() ? 'true' : 'false' ?>,
         voice: <?= $user && user_is_verified($user) && voice_configured() ? 'true' : 'false' ?>,
         verified: <?= $user && user_is_verified($user) ? 'true' : 'false' ?>,
+        social: <?= json_encode($social) ?>,
         uploadMaxMb: <?= max(1, (int) config('UPLOAD_MAX_MB')) ?>,
         spotify: <?= json_encode(trim((string) config('SPOTIFY_CLIENT_ID')) !== '' ? ['clientId' => (string) config('SPOTIFY_CLIENT_ID'), 'redirect' => (string) (config('SPOTIFY_REDIRECT_URI') ?: app_url('spotify_callback.php'))] : null) ?>
       };
@@ -144,6 +152,9 @@ $asset_v    = (static function (): string {
           <a href="create.php" class="nav-link<?= $active === 'create' ? ' current-page' : '' ?>">
             <ion-icon name="sparkles-outline" aria-hidden="true"></ion-icon> New deck
           </a>
+          <a href="friends.php" class="nav-link<?= $active === 'friends' ? ' current-page' : '' ?>" data-friends-link>
+            <ion-icon name="people-outline" aria-hidden="true"></ion-icon> Friends<span class="nav-badge" data-friends-badge <?= $social_badge ? '' : 'hidden' ?>><?= (int) $social_badge ?></span>
+          </a>
           <a href="prepSession.php" class="nav-study<?= $active === 'study' ? ' current-page' : '' ?>">STUDY</a>
           <div class="right-nav">
             <div class="user-menu">
@@ -157,6 +168,7 @@ $asset_v    = (static function (): string {
                   <span><?= e($user['email']) ?></span>
                 </div>
                 <a role="menuitem" href="dashboard.php"><ion-icon name="grid-outline"></ion-icon> Dashboard</a>
+                <a role="menuitem" href="friends.php"><ion-icon name="people-outline"></ion-icon> Friends &amp; study rooms</a>
                 <a role="menuitem" href="account.php"><ion-icon name="settings-outline"></ion-icon> Account &amp; settings</a>
                 <button role="menuitem" type="button" class="btnLogout"><ion-icon name="log-out-outline"></ion-icon> Log out</button>
               </div>

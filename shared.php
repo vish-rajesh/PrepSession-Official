@@ -1,7 +1,9 @@
 <?php
 /**
  * Public, read-only preview of a shared deck (shared.php?t=TOKEN).
- * Anyone with the link can view it; logged-in users can copy it into their library.
+ * Anyone with the link can view it. Guests can study it straight away (nothing
+ * saved) and, if they sign up, it lands in their library and the person who
+ * shared it is credited (see referral_apply). Logged-in users copy it in.
  */
 require_once __DIR__ . '/includes/config.php';
 
@@ -13,6 +15,10 @@ if (preg_match('/^[a-f0-9]{24}$/', $token)) {
     $deck = $stmt->fetch() ?: null;
 }
 $user = current_user();
+if ($deck && !$user) {
+    referral_remember((int) $deck['user_id'], ['share' => $token]);
+}
+$copies = $deck ? deck_copy_count((int) $deck['id']) : 0;
 
 $cards = $quiz = [];
 if ($deck) {
@@ -48,6 +54,7 @@ require __DIR__ . '/includes/header.php';
       <span class="deck-stat"><ion-icon name="albums-outline"></ion-icon><?= plural(count($cards), 'flashcard') ?></span>
       <span class="deck-stat"><ion-icon name="help-circle-outline"></ion-icon><?= plural(count($quiz), 'quiz question') ?></span>
       <?php if ($deck['mindmap_json'] !== ''): ?><span class="deck-stat"><ion-icon name="git-network-outline"></ion-icon>Mind map</span><?php endif; ?>
+      <?php if ($copies): ?><span class="deck-stat"><ion-icon name="people-outline"></ion-icon><?= plural($copies, 'person has', 'people have') ?> added this deck</span><?php endif; ?>
       <?php $clozeCount = count(json_decode($deck['cloze_json'], true) ?: []); if ($clozeCount): ?><span class="deck-stat"><ion-icon name="create-outline"></ion-icon><?= plural($clozeCount, 'fill-in-the-blank') ?></span><?php endif; ?>
     </div>
     <div class="row mt-5">
@@ -55,13 +62,17 @@ require __DIR__ . '/includes/header.php';
         <?php if ((int) $deck['user_id'] === (int) $user['id']): ?>
           <a class="ui-btn primary lg" href="deck.php?id=<?= (int) $deck['id'] ?>"><ion-icon name="create-outline"></ion-icon> This is your deck: open it</a>
         <?php else: ?>
-          <button class="ui-btn primary lg" type="button" id="copyDeck"><ion-icon name="copy-outline"></ion-icon> Add to my library</button>
+          <button class="ui-btn primary lg" type="button" data-copy-deck="study"><ion-icon name="play"></ion-icon> Add and study now</button>
+          <button class="ui-btn lg" type="button" data-copy-deck="open"><ion-icon name="copy-outline"></ion-icon> Add to my library</button>
         <?php endif; ?>
       <?php else: ?>
-        <button class="ui-btn primary lg" type="button" data-open-signup><ion-icon name="person-add-outline"></ion-icon> Sign up free to study this deck</button>
-        <button class="ui-btn lg" type="button" data-open-login>Log in</button>
+        <a class="ui-btn primary lg" href="prepSession.php?shared=<?= e($token) ?>"><ion-icon name="play"></ion-icon> Study it now</a>
+        <button class="ui-btn lg" type="button" data-open-signup data-auth-next="shared.php?t=<?= e($token) ?>"><ion-icon name="person-add-outline"></ion-icon> Save it free</button>
       <?php endif; ?>
     </div>
+    <?php if (!$user): ?>
+    <p class="hint mt-3">No account needed to try it. Sign up free and this deck goes straight into your library, with spaced repetition to bring each card back right before you'd forget it.</p>
+    <?php endif; ?>
   </section>
 
   <?php if ($deck['summary'] !== ''): ?>
@@ -89,18 +100,16 @@ require __DIR__ . '/includes/header.php';
 
   <script>
     (function () {
-      const btn = document.getElementById("copyDeck");
-      if (!btn) return;
-      btn.addEventListener("click", async () => {
+      document.querySelectorAll("[data-copy-deck]").forEach((btn) => btn.addEventListener("click", async () => {
         btn.classList.add("is-loading");
         try {
           const res = await window.PS.api.post("api/decks.php", { action: "import_shared", token: <?= json_encode($token) ?> });
-          location.href = "deck.php?id=" + res.id + "&created=1";
+          location.href = btn.dataset.copyDeck === "study" ? "prepSession.php?deck=" + res.id : "deck.php?id=" + res.id + "&created=1";
         } catch (err) {
           window.PS.toast(err.message, "error");
           btn.classList.remove("is-loading");
         }
-      });
+      }));
     })();
   </script>
 <?php endif; ?>

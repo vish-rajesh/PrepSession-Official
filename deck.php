@@ -15,6 +15,7 @@ $ctx = $deck ? [
     'aiConfigured' => ai_allowed_for($user),   // hidden until the email is verified
     'colors'       => DECK_COLORS,
     'shareUrl'     => $deck['share_token'] ? app_url('shared.php?t=' . $deck['share_token']) : null,
+    'copies'       => deck_copy_count((int) $deck['id']),
     'created'      => isset($_GET['created']),
     'tab'          => $_GET['tab'] ?? null,
 ] : null;

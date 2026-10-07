@@ -19,7 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET') {
         'ok'         => true,
         'configured' => ai_configured(),
         'remaining'  => ai_quota_remaining($userId),
-        'limit'      => (int) config('AI_DAILY_LIMIT'),
+        'limit'      => ai_daily_limit($userId),
     ]);
 }
 
@@ -61,7 +61,8 @@ try {
             $preview['notes'] = trim($text . ($preview['notes'] !== '' ? "\n\n" . $preview['notes'] : ''));
             $title = clean_text($body['title'] ?? '', 120);
             if ($title !== '') $preview['title'] = $title;
-            json_response(['ok' => true, 'preview' => $preview, 'files' => $upload['files'], 'remaining' => ai_quota_remaining($userId)]);
+            json_response(['ok' => true, 'preview' => $preview, 'files' => $upload['files'], 'remaining' => ai_quota_remaining($userId),
+                'trial_left' => user_is_verified($user) ? null : ai_trial_left($userId)]);
 
         case 'more':
             $deck = deck_full($userId, (int) ($body['deck_id'] ?? 0));

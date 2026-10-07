@@ -178,7 +178,12 @@
     try {
       const res = await api.upload("api/ai.php", fd, (p) => setUploadProgress(p), abortCtl.signal);
       hideOverlay();
-      if (CTX.aiConfigured && res.remaining != null) $("#quotaHint").textContent = `${res.remaining} of ${CTX.limit} AI requests left today`;
+      if (res.trial_left != null) {
+        $("#quotaHint").textContent = res.trial_left
+          ? `${res.trial_left} free AI deck${res.trial_left === 1 ? "" : "s"} left before you confirm your email`
+          : "That was your last free AI deck. Confirm your email to keep making them.";
+        if (!res.trial_left) $("#generateBtn").disabled = true;
+      } else if (CTX.aiConfigured && res.remaining != null) $("#quotaHint").textContent = `${res.remaining} of ${CTX.limit} AI requests left today`;
       preview = { ...res.preview, color: COLORS[Math.floor(Math.random() * COLORS.length)], source: "ai" };
       saveDraft();
       showReview();

@@ -551,3 +551,8 @@ body.modal-open { overflow: hidden; }
 .math-display { display: block; margin: 0.45em 0; max-width: 100%; overflow-x: auto; overflow-y: hidden; text-align: center; }
 .math-display .katex-display { margin: 0; }
 .math-sup { font-size: 0.72em; line-height: 0; }
+
+/* ---- Friends link: count of new friend requests and room invites ---- */
+.nav-badge { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; margin-left: 5px; border-radius: 999px;
+  background: var(--bad); color: #fff; font-size: 0.7rem; font-weight: 700; line-height: 1; vertical-align: 1px; }
+.nav-badge[hidden] { display: none; }
