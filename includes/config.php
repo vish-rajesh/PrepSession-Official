@@ -24,8 +24,8 @@ $__defaults = [
 
     // Gemini (https://aistudio.google.com/app/apikey)
     'GEMINI_API_KEY'    => '',
-    'GEMINI_MODEL'      => 'gemini-3.8-flash',
-    'GEMINI_FALLBACK_MODEL' => 'gemini-3.5-flash-lite',
+    'GEMINI_MODEL'      => 'gemini-3.6-flash',
+    'GEMINI_FALLBACK_MODEL' => 'gemini-3.5-flash,gemini-3.5-flash-lite', // comma-separated, tried in order
     'GEMINI_API_BASE'   => 'https://generativelanguage.googleapis.com/v1beta',
     'AI_DAILY_LIMIT'    => 60,                 // AI requests per user per day
 

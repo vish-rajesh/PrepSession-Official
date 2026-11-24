@@ -97,8 +97,8 @@ If `config.local.php` is missing: `cp config.local.example.php config.local.php`
 
 | Setting | Default | Notes |
 |---|---|---|
-| `GEMINI_MODEL` | `gemini-3.8-flash` | Primary model |
-| `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash-lite` | Used automatically if the primary is unavailable, renamed, or rate-limited |
+| `GEMINI_MODEL` | `gemini-3.6-flash` | Primary model |
+| `GEMINI_FALLBACK_MODEL` | `gemini-3.5-flash,gemini-3.5-flash-lite` | Comma-separated, tried in order if a model is unavailable, renamed, or rate-limited |
 | `AI_DAILY_LIMIT` | `60` | AI requests per user per rolling 24 h, to protect your bill |
 | `APP_ENV` | `development` | Set `production` when deploying (hides errors and dev-only reset links) |
 | `DATA_DIR` | `./data` | Where the SQLite DB lives; put it outside the web root in production |

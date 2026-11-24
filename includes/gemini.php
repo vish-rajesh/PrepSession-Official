@@ -4,8 +4,8 @@
  * exposed to the browser.
  *
  *  - Structured JSON output via generationConfig.responseJsonSchema.
- *  - Automatic fallback to GEMINI_FALLBACK_MODEL when the primary model is
- *    missing, rate-limited, or overloaded.
+ *  - Automatic fallback through GEMINI_FALLBACK_MODEL (a comma-separated
+ *    list, tried in order) when a model is missing, rate-limited, or overloaded.
  *  - If a model rejects the schema, retries once in plain JSON mode (the
  *    prompt still describes the shape, and callers validate the result).
  *  - Per-user daily quota (AI_DAILY_LIMIT) recorded in ai_usage.
@@ -130,10 +130,10 @@ function gemini_json(int $userId, string $kind, string $system, array $parts, ar
         throw new AiException("AI features aren't available right now. Try again later.", 503);
     }
 
-    $models = array_values(array_unique(array_filter([
+    $models = array_values(array_unique(array_filter(array_map('trim', [
         (string) config('GEMINI_MODEL'),
-        (string) config('GEMINI_FALLBACK_MODEL'),
-    ])));
+        ...explode(',', (string) config('GEMINI_FALLBACK_MODEL')),
+    ]))));
 
     $lastError = null;
     foreach ($models as $i => $model) {

@@ -12,10 +12,11 @@ return [
     // ---- AI (required for note → deck generation) ----------------------
     'GEMINI_API_KEY' => 'PASTE_YOUR_GEMINI_API_KEY_HERE',
 
-    // Primary model, plus a fallback used automatically if the primary is
-    // unavailable/overloaded. Change these if Google renames models.
-    'GEMINI_MODEL'          => 'gemini-3.8-flash',
-    'GEMINI_FALLBACK_MODEL' => 'gemini-3.5-flash-lite',
+    // Primary model, plus fallbacks (comma-separated, tried in order) used
+    // automatically if a model is unavailable or overloaded. Change these if
+    // Google renames models.
+    'GEMINI_MODEL'          => 'gemini-3.6-flash',
+    'GEMINI_FALLBACK_MODEL' => 'gemini-3.5-flash,gemini-3.5-flash-lite',
 
     // Max AI requests per user per day (protects your API bill).
     'AI_DAILY_LIMIT' => 60,
