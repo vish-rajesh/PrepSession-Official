@@ -1,7 +1,8 @@
 /**
  * Guestbook form (review.php): submit for checking, show the outcome, and if
  * something needs changing, highlight the exact words in a preview so the
- * writer can fix them. Admins also get the approval queue.
+ * writer can fix them. Admins also get the approval queue and can remove
+ * published reviews.
  */
 (function () {
   "use strict";
@@ -116,8 +117,27 @@
     } catch (err) { PS.fill(adminBox, el("p", { class: "soft small" }, err.message)); }
   }
   async function decide(id, action, row) {
-    try { await api.post("api/guestbook.php", { action, id }); row.remove(); toast(action === "approve" ? "Published." : "Rejected.", "success"); }
+    try { await api.post("api/guestbook.php", { action, id }); row.remove(); toast({ approve: "Published.", reject: "Rejected.", remove: "Removed from the guestbook." }[action], "success"); }
     catch (err) { toast(err.message, "error"); }
   }
   loadQueue();
+
+  // ---- Admin: take down a review that's already public ----
+  const liveBox = document.querySelector("#gbPublished .win-body");
+  async function loadPublished() {
+    try {
+      const { items } = await api.get("api/guestbook.php?action=list");
+      PS.fill(liveBox, items.length ? items.map((r) => {
+        const row = el("article", { class: "gb-queue-item" },
+          el("div", { class: "row between" }, el("strong", null, `${r.name} · ${"★".repeat(r.rating)}`), el("span", { class: "soft small" }, r.published_at)),
+          el("p", null, r.body),
+          el("div", { class: "row" },
+            el("button", { type: "button", class: "ui-btn sm ghost", onclick: async () => {
+              if (await PS.confirm({ title: "Remove this review?", body: `"${r.body}" will no longer show on the home page.`, confirmText: "Remove", danger: true })) decide(r.id, "remove", row);
+            } }, icon("trash-outline"), "Remove")));
+        return row;
+      }) : el("p", { class: "soft small" }, "No published reviews yet."));
+    } catch (err) { PS.fill(liveBox, el("p", { class: "soft small" }, err.message)); }
+  }
+  if (liveBox) loadPublished();
 })();

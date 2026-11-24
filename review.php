@@ -3,7 +3,7 @@
  * Sign the guestbook. Reviews are checked before they go public (see
  * includes/guestbook.php); if something needs changing, the exact words are
  * highlighted so the writer can fix them. Admins (ADMIN_EMAILS) also see the
- * queue of reviews waiting for approval.
+ * queue of reviews waiting for approval and can take down published ones.
  */
 require_once __DIR__ . '/includes/config.php';
 require_once __DIR__ . '/includes/guestbook.php';
@@ -51,6 +51,10 @@ require __DIR__ . '/includes/header.php';
       <?php if ($gb_admin): ?>
       <section class="win study-dialog gb-admin" id="gbAdmin">
         <div class="win-bar"><img class="px" src="assets/img/icons/magnifier.png" alt="" /><span class="win-title">moderation.exe · Waiting for approval</span></div>
+        <div class="win-body stack"><p class="soft small">Loading…</p></div>
+      </section>
+      <section class="win study-dialog gb-admin" id="gbPublished">
+        <div class="win-bar"><img class="px" src="assets/img/icons/notepad.png" alt="" /><span class="win-title">guestbook.htm · Published reviews</span></div>
         <div class="win-body stack"><p class="soft small">Loading…</p></div>
       </section>
       <?php endif; ?>
