@@ -8,7 +8,7 @@
 
 /* ---------- Accessibility settings (classes set on <html> by the head script) ---------- */
 html { font-size: calc(100% * var(--a11y-scale, 1)); }
-html.a11y-font { --font: "Atkinson Hyperlegible", "Poppins", system-ui, sans-serif; --font-display: "Atkinson Hyperlegible", system-ui, sans-serif; --font-ui: "Atkinson Hyperlegible", system-ui, sans-serif; --font-pixel: "Atkinson Hyperlegible", system-ui, sans-serif; --font-crt: "Atkinson Hyperlegible", ui-monospace, monospace; }
+html.a11y-font { --font: "Atkinson Hyperlegible", "Poppins", system-ui, sans-serif; --font-display: "Atkinson Hyperlegible", system-ui, sans-serif; --font-ui: "Atkinson Hyperlegible", system-ui, sans-serif; --font-type: "Atkinson Hyperlegible", system-ui, sans-serif; }
 html.a11y-font body, html.a11y-font button, html.a11y-font input, html.a11y-font textarea, html.a11y-font select { font-family: var(--font) !important; }
 html.a11y-spacing body { letter-spacing: 0.03em; word-spacing: 0.14em; }
 html.a11y-spacing p, html.a11y-spacing li, html.a11y-spacing .prose, html.a11y-spacing .card-face { line-height: 1.9 !important; }

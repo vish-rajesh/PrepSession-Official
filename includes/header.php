@@ -78,7 +78,7 @@ $asset_v    = (static function (): string {
     <meta name="apple-mobile-web-app-title" content="PrepSession" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..800&family=Pixelify+Sans:wght@500..700&family=Poppins:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600..800&family=Poppins:wght@400;500;600;700&family=Xanh+Mono&display=swap" rel="stylesheet" />
     <?php foreach ($cssFiles as $css): ?>
     <link rel="stylesheet" href="<?= e($css) ?>" />
     <?php endforeach; ?>

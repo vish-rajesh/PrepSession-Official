@@ -28,7 +28,7 @@ $px = fn(string $name, string $alt = '', string $cls = '') => '<img class="px ' 
 
     <div class="hero-copy">
       <p class="boot-line" aria-hidden="true"><span class="boot-text">C:\LIBRARY\PREPSESSION&gt; study --smarter</span><span class="caret"></span></p>
-      <h1 class="hero-title">STUDY . . . QUICK &amp; EFFECTIVELY</h1>
+      <h1 class="hero-title">STUDY… QUICK &amp; EFFECTIVELY</h1>
       <p class="hero-sub">Drop in your notes, slides or a photo of your handwriting. Get flashcards, quizzes and mind maps in seconds, then a guided session built on how memory actually works.</p>
       <div class="hero-ctas">
         <a href="<?= $home_user ? 'dashboard.php' : 'study.php' ?>" class="cta-start">

@@ -37,7 +37,7 @@
     pen: [4, 1], pencil: [3, 0.9], marker: [10, 0.9], highlighter: [22, 0.35], calligraphy: [10, 1], spray: [18, 1],
     eraser: [24, 1], line: [4, 1], arrow: [4, 1], rect: [3, 1], ellipse: [3, 1], text: [22, 1], fill: [1, 1], eyedropper: [1, 1],
   };
-  const FONTS = { sans: '600 {s}px Poppins, system-ui, sans-serif', hand: '{s}px "Comic Sans MS", "Chalkboard SE", "Comic Neue", cursive', pixel: '600 {s}px "Pixelify Sans", monospace', serif: '{s}px Georgia, "Times New Roman", serif' };
+  const FONTS = { sans: '600 {s}px Poppins, system-ui, sans-serif', hand: '{s}px "Comic Sans MS", "Chalkboard SE", "Comic Neue", cursive', pixel: '{s}px "Xanh Mono", "Courier New", monospace', serif: '{s}px Georgia, "Times New Roman", serif' };
   const PAPER_BG = "#fffdf6";
   const R1 = (n) => Math.round(n * 10) / 10;
 
@@ -79,7 +79,7 @@
     const fillSel = el("select", { class: "draw-select ctx-shape", "aria-label": "Shape fill" },
       [["0", "Outline"], ["1", "Tinted"], ["2", "Solid"]].map(([v, t]) => el("option", { value: v }, t)));
     const fontSel = el("select", { class: "draw-select ctx-text", "aria-label": "Font" },
-      [["sans", "Sans"], ["hand", "Handwriting"], ["pixel", "Pixel"], ["serif", "Serif"]].map(([v, t]) => el("option", { value: v }, t)));
+      [["sans", "Sans"], ["hand", "Handwriting"], ["pixel", "Typewriter"], ["serif", "Serif"]].map(([v, t]) => el("option", { value: v }, t)));
     const undoBtn = el("button", { type: "button", class: "draw-btn", title: "Undo (Ctrl+Z)", "aria-label": "Undo", onclick: () => undo() }, icon("arrow-undo-outline"));
     const redoBtn = el("button", { type: "button", class: "draw-btn", title: "Redo (Ctrl+Shift+Z)", "aria-label": "Redo", onclick: () => redoOp() }, icon("arrow-redo-outline"));
     const clearBtn = el("button", { type: "button", class: "draw-btn", title: "Clear page", "aria-label": "Clear page", onclick: () => clear() }, icon("trash-outline"));

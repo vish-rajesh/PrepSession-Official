@@ -10,12 +10,13 @@
    ============================================================= */
 
 :root {
-  /* Readable type does the work; pixel type is kept for decoration (logo, hero,
-     boot lines, desktop icons, window title bars, status bar, hit counter). */
+  /* Readable type does the work. Xanh Mono, a typewriter-style monospace, is kept
+     for decoration: the home headline, boot lines, desktop icons, window title
+     bars, the status bar and the hit counter. It has one weight (400): set it at
+     400 so browsers never fake a bold. */
   --font-display: "Fraunces", Georgia, "Times New Roman", serif;
   --font-ui: "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --font-pixel: "Pixelify Sans", "Poppins", ui-sans-serif, system-ui, sans-serif;
-  --font-crt: "VT323", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --font-type: "Xanh Mono", "Courier New", ui-monospace, monospace;
   --r-sm: 4px; --r-md: 6px; --r-lg: 10px; --r-xl: 14px;
   --hard-shadow: 3px 3px 0 rgba(18, 48, 43, 0.13);
   --bevel-light: rgba(255, 255, 255, 0.9);
@@ -129,7 +130,7 @@ html[data-theme="dark"] .ui-btn.primary:active { box-shadow: 0 0 0 #6b6548; }
   min-height: 30px; padding: 3px 4px 3px 10px;
   background: linear-gradient(90deg, var(--title-a), var(--title-b));
   color: #fff;
-  font: 600 0.82rem/1.2 var(--font-pixel);
+  font: 400 0.95rem/1.2 var(--font-type);
   letter-spacing: 0.02em;
   user-select: none;
 }
@@ -141,7 +142,7 @@ html[data-theme="dark"] .ui-btn.primary:active { box-shadow: 0 0 0 #6b6548; }
   background: #d9cfae; color: #1b2a25;
   border: 1px solid; border-color: #fff #4d4630 #4d4630 #fff;
   box-shadow: inset -1px -1px 0 #8f8763;
-  font: 700 0.72rem/1 var(--font-pixel);
+  font: 400 0.8rem/1 var(--font-type);
 }
 .win-body { padding: 16px; }
 
@@ -209,7 +210,7 @@ body.app .navigation .nav-study { box-shadow: 0 3px 0 var(--line-strong); }
   padding: 6px clamp(10px, 3vw, 24px);
   background: #d9cfae; color: #1b2a25;
   border-top: 1px solid #fff; box-shadow: inset 0 1px 0 #fff, 0 -1px 0 #8f8763;
-  font: 500 0.85rem/1.2 var(--font-pixel);
+  font: 400 0.95rem/1.2 var(--font-type);
 }
 .statusbar .sb-cell {
   display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; min-height: 26px;
@@ -219,7 +220,7 @@ body.app .navigation .nav-study { box-shadow: 0 3px 0 var(--line-strong); }
 .statusbar a { color: #1b2a25; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
 .statusbar a:hover { color: #12302b; text-decoration: underline; }
 .statusbar ion-icon { font-size: 1.05rem; }
-.statusbar .sb-clock { font-family: var(--font-crt); font-size: 1.1rem; min-width: 64px; justify-content: center; }
+.statusbar .sb-clock { font-family: var(--font-type); font-size: 1.1rem; min-width: 64px; justify-content: center; }
 
 /* ---------- Dictation (mic) button ---------- */
 .dictate-btn { gap: 6px; }
